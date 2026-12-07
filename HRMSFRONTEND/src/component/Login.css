@@ -338,6 +338,16 @@
   overflow-wrap: anywhere;
 }
 
+.login-success {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid #b8d8c1;
+  border-radius: 10px;
+  background: #eef8f0;
+  color: #285b38;
+  font-size: 13px;
+}
+
 .login-error > span {
   display: grid;
   flex: 0 0 17px;
@@ -413,6 +423,13 @@
 .login-help span {
   color: #416b50;
   font-weight: 650;
+}
+
+.login-help a {
+  color: #416b50;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .login-panel__bottom {

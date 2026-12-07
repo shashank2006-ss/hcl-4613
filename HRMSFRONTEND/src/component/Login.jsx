@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './Login.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL = 'http://localhost:8032';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [credentials, setCredentials] = useState({ admission_no: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -93,12 +94,18 @@ function Login() {
           <div className="login-heading">
             <span className="login-heading__eyebrow">WELCOME BACK</span>
             <h2>Sign in to your account</h2>
-            <p>Enter your details below to continue.</p>
+            <p>Enter your employee ID and password to continue.</p>
           </div>
+
+          {location.state?.registered && (
+            <div className="login-success" role="status">
+              Registration complete. Sign in with the employee ID and password you just created.
+            </div>
+          )}
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="login-field">
-              <label htmlFor="login-admission-number">Admission number</label>
+              <label htmlFor="login-admission-number">Employee ID / Admission number</label>
               <div className="login-input-wrap">
                 <svg className="login-field__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.7" />
@@ -111,7 +118,7 @@ function Login() {
                   name="admission_no"
                   autoComplete="username"
                   inputMode="numeric"
-                  placeholder="Enter your admission number"
+                  placeholder="Enter your employee ID"
                   value={credentials.admission_no}
                   onChange={handleChange}
                   required
@@ -162,6 +169,7 @@ function Login() {
             </button>
           </form>
 
+          <p className="login-help">Don't have an account? <Link to="/Registration">Register here</Link></p>
           <p className="login-help">Having trouble signing in? <span>Contact your administrator</span></p>
           <div className="login-panel__bottom">© {new Date().getFullYear()} HRMS <span>·</span> Secure employee portal</div>
         </div>

@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+const API_BASE_URL = 'http://localhost:8032';
 
 function Registration() {
+  const navigate = useNavigate();
   const [employee, setEmployee] = useState({
-    emp_id: '',
-    emp_name: '',
+    empId: '',
+    empName: '',
     designation: '',
-    stack: ''
+    stack: '',
+    password: ''
   });
 
   const [message, setMessage] = useState('');
@@ -24,23 +29,21 @@ function Registration() {
     setMessage('');
 
     const employeeData = {
-      emp_id: Number(employee.emp_id),
-      emp_name: employee.emp_name,
+      empId: Number(employee.empId),
+      empName: employee.empName,
       designation: employee.designation,
-      stack: employee.stack
+      stack: employee.stack,
+      password: employee.password
     };
 
     try {
-      const response = await fetch(
-        'http://localhost:8080/v1/user/addemp',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(employeeData)
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/v1/user/addemp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(employeeData)
+      });
 
       const result = await response.text();
 
@@ -48,14 +51,11 @@ function Registration() {
         throw new Error(result || `Request failed: ${response.status}`);
       }
 
-      setMessage(result);
+      if (result !== 'Employee is added successfully') {
+        throw new Error(result || 'Registration failed. Please try again.');
+      }
 
-      setEmployee({
-        emp_id: '',
-        emp_name: '',
-        designation: '',
-        stack: ''
-      });
+      navigate('/Login', { state: { registered: true } });
     } catch (error) {
       console.error('Registration error:', error);
       setMessage(`Registration failed: ${error.message}`);
@@ -70,13 +70,13 @@ function Registration() {
 
       <form onSubmit={sendData}>
         <div className="form-group mb-3">
-          <label htmlFor="emp_id">Employee ID</label>
+          <label htmlFor="empId">Employee ID / Admission number</label>
           <input
             type="number"
             className="form-control"
-            id="emp_id"
-            name="emp_id"
-            value={employee.emp_id}
+            id="empId"
+            name="empId"
+            value={employee.empId}
             onChange={handleChange}
             placeholder="Enter employee ID"
             required
@@ -84,13 +84,13 @@ function Registration() {
         </div>
 
         <div className="form-group mb-3">
-          <label htmlFor="emp_name">Name</label>
+          <label htmlFor="empName">Name</label>
           <input
             type="text"
             className="form-control"
-            id="emp_name"
-            name="emp_name"
-            value={employee.emp_name}
+            id="empName"
+            name="empName"
+            value={employee.empName}
             onChange={handleChange}
             placeholder="Enter name"
             required
@@ -125,6 +125,21 @@ function Registration() {
           />
         </div>
 
+        <div className="form-group mb-3">
+          <label htmlFor="password">Create password</label>
+          <input
+            type="password"
+            className="form-control"
+            id="password"
+            name="password"
+            value={employee.password}
+            onChange={handleChange}
+            placeholder="Create a password"
+            autoComplete="new-password"
+            required
+          />
+        </div>
+
         <button
           type="submit"
           className="btn btn-primary"
@@ -135,6 +150,7 @@ function Registration() {
       </form>
 
       {message && <p className="mt-3">{message}</p>}
+      <p className="mt-3">Already registered? <Link to="/Login">Sign in</Link></p>
     </div>
   );
 }

@@ -33,7 +33,7 @@ The UI uses the supplied Nexora login reference as the primary visual direction:
 The components use the existing API base URL convention:
 
 ```js
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8032';
 ```
 
 The current Spring Boot endpoints used by the components are:
@@ -65,7 +65,7 @@ Keep your current router configuration and map these components to the routes al
 1. Back up your current component folder.
 2. Replace its component files with the files in this package, preserving the `shared/` subfolder.
 3. Keep the existing React, React Router, and Vite setup.
-4. Set `VITE_API_BASE_URL` when the backend is not running at `http://localhost:8080`.
+4. Set `VITE_API_BASE_URL` when the backend is not running at `http://localhost:8032`.
 5. Start the backend and frontend as usual.
 
 No new npm packages are required. The shared stylesheet optionally loads DM Sans and Manrope from Google Fonts; system sans-serif fallbacks are included.
