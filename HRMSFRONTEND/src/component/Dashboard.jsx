@@ -10,9 +10,14 @@ const currentMonth = new Date().getMonth() + 1;
 const currentYear = new Date().getFullYear();
 
 async function request(base, path, options = {}) {
+  const token = sessionStorage.getItem('hrmsToken');
   const response = await fetch(`${base}${path}`, {
     ...options,
-    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
   const text = await response.text();
   let body = text;
@@ -85,6 +90,7 @@ function Dashboard() {
   };
 
   const signOut = () => {
+    sessionStorage.removeItem('hrmsToken');
     sessionStorage.removeItem('hrmsEmployee');
     navigate('/Login', { replace: true });
   };

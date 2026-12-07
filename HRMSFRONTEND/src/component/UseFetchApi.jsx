@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-const API_BASE_URL = 'http://localhost:8032';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 const UseFetchApi = () => {
   const [data, setData] = useState('');
@@ -10,7 +10,7 @@ const UseFetchApi = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/v1/user/`);
+        const response = await fetch(`${API_BASE_URL}/api/v1/user/`);
 
         if (!response.ok) {
           throw new Error(`HTTP error: ${response.status}`);

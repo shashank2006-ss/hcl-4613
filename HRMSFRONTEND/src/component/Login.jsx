@@ -26,9 +26,13 @@ function Login() {
     setLoading(true);
 
     try {
-      const query = new URLSearchParams(credentials);
-      const response = await fetch(`${API_BASE_URL}/api/v1/user/login?${query}`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/user/login`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admissionNo: Number(credentials.admission_no),
+          password: credentials.password,
+        }),
       });
 
       const responseText = await response.text();
@@ -46,8 +50,14 @@ function Login() {
         throw new Error(message || `Login failed (${response.status})`);
       }
 
-      sessionStorage.setItem('hrmsEmployee', JSON.stringify(result));
-      navigate('/Dashboard', { state: { employee: result } });
+      const employee = result?.employee;
+      const accessToken = result?.accessToken;
+      if (!employee || !accessToken) {
+        throw new Error('The backend returned an invalid login response.');
+      }
+      sessionStorage.setItem('hrmsToken', accessToken);
+      sessionStorage.setItem('hrmsEmployee', JSON.stringify(employee));
+      navigate('/Dashboard', { state: { employee } });
     } catch (requestError) {
       const isNetworkError = requestError instanceof TypeError;
       setError(isNetworkError

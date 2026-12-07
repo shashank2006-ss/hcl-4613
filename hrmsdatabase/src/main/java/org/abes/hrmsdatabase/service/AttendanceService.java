@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AttendanceService {
@@ -47,14 +48,30 @@ public class AttendanceService {
             return "Attendance not marked: Employee does not exist";
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate attendanceDate = attendance.getAttendancedate() == null
+                ? LocalDate.now()
+                : attendance.getAttendancedate();
 
-        if (attendanceRepository.existsByEmployee_EmpIdAndAttendancedate(empId, today)) {
+        if (attendanceRepository.existsByEmployee_EmpIdAndAttendancedate(empId, attendanceDate)) {
             return "Attendance already marked for today";
         }
 
-        attendance.setAttendancedate(today);
+        attendance.setAttendancedate(attendanceDate);
         attendanceRepository.save(attendance);
         return "Attendance Marked Successfully";
+    }
+
+    @Transactional
+    public String updateAttendance(long attendanceId, Attendance updatedAttendance) {
+        Attendance existing = attendanceRepository.findById(attendanceId)
+                .orElseThrow(() -> new IllegalArgumentException("Attendance record not found: " + attendanceId));
+        if (updatedAttendance.getAttendancedate() != null) {
+            existing.setAttendancedate(updatedAttendance.getAttendancedate());
+        }
+        existing.setInTime(updatedAttendance.getInTime());
+        existing.setOutTime(updatedAttendance.getOutTime());
+        existing.setComment(updatedAttendance.getComment());
+        attendanceRepository.save(existing);
+        return "Attendance updated successfully";
     }
 }

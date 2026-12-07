@@ -2,6 +2,8 @@
 package org.abes.hrmsdatabase.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
@@ -22,6 +24,10 @@ public class Employee {
 
     private String stack;
     private String designation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16, columnDefinition = "varchar(16) default 'EMPLOYEE'")
+    private EmployeeRole role = EmployeeRole.EMPLOYEE;
 
     @JsonIgnore
     @Column(name = "password_hash")
@@ -72,6 +78,14 @@ public class Employee {
 
     public void setDesignation(String designation) {
         this.designation = designation;
+    }
+
+    public EmployeeRole getRole() {
+        return role;
+    }
+
+    public void setRole(EmployeeRole role) {
+        this.role = role;
     }
 
     public String getPassword() {

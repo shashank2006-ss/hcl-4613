@@ -38,8 +38,9 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8032
 
 The current Spring Boot endpoints used by the components are:
 
-- `POST /v1/user/login?admission_no=...&password=...`
-- `POST /v1/user/addemp`
+- `POST /v1/user/login` with `{ "admission_no": 123, "password": "..." }`
+- `POST /v1/user/register` for public employee self-registration
+- `POST /v1/user/addemp` for administrator-created employee records
 - `GET /v1/user/attendance/by-employee/{empId}`
 - `POST /v1/user/attendance/markattendance`
 - `PUT /v1/user/updatebyid/{empId}`

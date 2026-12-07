@@ -3,6 +3,7 @@ package org.abes.hrmsdatabase.service;
 import java.util.List;
 
 import org.abes.hrmsdatabase.model.Employee;
+import org.abes.hrmsdatabase.model.EmployeeRole;
 import org.abes.hrmsdatabase.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,8 @@ public class EmployeeService {
             return "Employee ID already exists: " + emp.getEmpId();
         }
 
+        // Public registration can never grant administrator privileges.
+        emp.setRole(EmployeeRole.EMPLOYEE);
         emp.setPasswordHash(PasswordHasher.hash(emp.getPassword()));
         emp.setPassword(null);
         employeeRepository.save(emp);

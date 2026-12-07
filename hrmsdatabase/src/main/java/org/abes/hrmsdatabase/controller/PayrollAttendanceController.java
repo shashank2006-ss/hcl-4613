@@ -9,9 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
-@RequestMapping("/api/v1/attendance")
+@RequestMapping("/v1/attendance")
 public class PayrollAttendanceController {
 
     private final AttendanceService attendanceService;
@@ -21,6 +22,7 @@ public class PayrollAttendanceController {
     }
 
     @GetMapping("/employee/{empId}/monthly")
+    @PreAuthorize("isAuthenticated()")
     public MonthlyAttendanceResponse getMonthlyAttendance(
             @PathVariable long empId,
             @RequestParam int month,
