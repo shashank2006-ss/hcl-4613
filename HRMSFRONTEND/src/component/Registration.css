@@ -1,22 +1,61 @@
-#root:has(.nx-registration-page) {
-  width: 100%;
-  max-width: none;
-  min-height: 100vh;
-  margin: 0;
-  border: 0;
-  display: block;
-  text-align: left;
+.registration-panel {
+  padding-top: 34px;
+  padding-bottom: 34px;
 }
 
-.nx-registration-page .nx-auth__heading { margin-bottom: 23px; }
-.nx-registration-page .nx-auth__form { gap: 12px; }
-.nx-registration-form__split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.nx-registration-page .nx-auth__input-wrap { min-height: 48px; }
-.nx-registration-page .nx-auth__input-wrap input { height: 46px; min-width: 0; }
-.nx-registration-page .nx-auth__submit { margin-top: 5px; }
+.registration-page .login-panel__inner {
+  width: min(100%, 450px);
+}
 
-@media (max-width: 720px) {
-  #root:has(.nx-registration-page) { min-height: 100svh; }
-  .nx-registration-page .nx-auth__form { gap: 13px; }
-  .nx-registration-form__split { grid-template-columns: 1fr; gap: 13px; }
+.registration-page .login-heading {
+  margin-bottom: 22px;
+}
+
+.registration-page .login-heading h2 {
+  font-size: clamp(27px, 3vw, 32px);
+}
+
+.registration-form {
+  gap: 14px;
+}
+
+.registration-form .login-field label {
+  margin-bottom: 6px;
+}
+
+.registration-form .login-input-wrap {
+  height: 46px;
+}
+
+.registration-form__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.registration-form .login-submit {
+  margin-top: 3px;
+}
+
+.registration-page .login-panel__bottom {
+  margin-top: 26px;
+}
+
+@media (max-width: 700px) {
+  .registration-panel {
+    padding-top: 25px;
+  }
+
+  .registration-page .login-mobile-brand {
+    margin-bottom: 30px;
+  }
+
+  .registration-form__split {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .registration-page .login-panel__bottom {
+    margin-top: 30px;
+  }
 }

@@ -445,3 +445,236 @@
   .console-form { grid-template-columns: 1fr; gap: 14px; margin-top: 20px; }
   .console-actions { flex-wrap: wrap; }
 }
+
+/* Matching forest-and-sage visual system for the HR workspace */
+.hrms-console {
+  --dash-ink: #1c3027;
+  --dash-muted: #74847a;
+  --dash-line: #e3ebe3;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(222, 235, 218, .48), transparent 32%),
+    #f5f8f4;
+}
+
+.hrms-console .dashboard-sidebar {
+  background: linear-gradient(180deg, #17392d 0%, #102d24 100%);
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: 8px 0 30px rgba(25, 52, 38, .06);
+}
+
+.hrms-console .dashboard-brand__mark {
+  background: linear-gradient(145deg, #d2e4b3, #aeca91);
+  color: #17392d;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .14);
+}
+
+.hrms-console .dashboard-brand > span:last-child > span {
+  color: #c0d99c;
+}
+
+.hrms-console .dashboard-sidebar__section,
+.console-sidebar__service span {
+  color: #a7bdb0;
+}
+
+.hrms-console .dashboard-nav__item {
+  border-radius: 10px;
+  color: #d4e0d8;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+.hrms-console .dashboard-nav__item:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+  transform: translateX(2px);
+}
+
+.hrms-console .dashboard-nav__item--active {
+  background: linear-gradient(100deg, rgba(193, 218, 158, .2), rgba(193, 218, 158, .08));
+  color: #d8edb6;
+  box-shadow: inset 3px 0 #c4dc9c;
+}
+
+.hrms-console .dashboard-nav__item--active > span {
+  color: #d8edb6;
+}
+
+.console-sidebar__service {
+  border-color: rgba(255, 255, 255, .13);
+}
+
+.hrms-console .dashboard-topbar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  border-color: #e7eee7;
+  background: rgba(250, 252, 249, .88);
+  backdrop-filter: blur(14px);
+}
+
+.hrms-console .dashboard-signout {
+  border: 1px solid #e3ebe3;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.hrms-console .dashboard-signout:hover {
+  border-color: #cbdcc9;
+  background: #f3f8f1;
+  color: #28583e;
+}
+
+.console-content {
+  padding-top: 48px;
+}
+
+.console-page-heading .dashboard-eyebrow {
+  color: #567d5b;
+}
+
+.console-page-heading h1 {
+  color: #183328;
+  letter-spacing: -2px;
+}
+
+.console-page-heading p,
+.console-card > p {
+  color: #77857b;
+}
+
+.console-card,
+.console-stat,
+.console-shortcut {
+  border-color: #e3ebe3;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgba(32, 61, 42, .045), 0 2px 6px rgba(32, 61, 42, .025);
+}
+
+.console-card {
+  padding: 27px;
+}
+
+.console-card h2 {
+  color: #20392c;
+}
+
+.console-field {
+  color: #34483a;
+}
+
+.console-field input,
+.console-search input {
+  border-color: #dfe8df;
+  border-radius: 10px;
+  background: #fcfdfb;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.console-field input:focus,
+.console-search input:focus {
+  border-color: #79a17b;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(100, 145, 102, .12);
+}
+
+.console-primary {
+  border-radius: 10px;
+  background: linear-gradient(105deg, #39764e, #285d3e);
+  box-shadow: 0 5px 12px rgba(39, 91, 58, .14);
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.console-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(105deg, #326b46, #214f35);
+  box-shadow: 0 8px 17px rgba(39, 91, 58, .2);
+}
+
+.console-secondary {
+  border-color: #dfe8df;
+  border-radius: 10px;
+  color: #48624d;
+}
+
+.console-secondary:hover {
+  border-color: #c8dbc7;
+  background: #f4f8f2;
+}
+
+.console-stat {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #fff 0%, #f8fbf7 100%);
+}
+
+.console-stat::after {
+  position: absolute;
+  right: -27px;
+  bottom: -53px;
+  width: 125px;
+  height: 125px;
+  border: 1px solid rgba(98, 145, 96, .12);
+  border-radius: 50%;
+  content: "";
+}
+
+.console-stat span {
+  color: #728576;
+}
+
+.console-stat strong {
+  color: #24432f;
+}
+
+.console-shortcut {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.console-shortcut:hover {
+  transform: translateY(-3px);
+  border-color: #cbdcc9;
+  box-shadow: 0 14px 30px rgba(32, 61, 42, .09);
+}
+
+.console-shortcut > span,
+.console-shortcut b,
+.console-link {
+  color: #4e8054;
+}
+
+.console-result {
+  border: 1px solid #e6eee5;
+  border-radius: 11px;
+  background: #f7faf6;
+}
+
+.console-notice {
+  border-radius: 11px;
+}
+
+@media (max-width: 700px) {
+  .hrms-console .dashboard-topbar {
+    position: static;
+  }
+
+  .console-content {
+    padding-top: 30px;
+  }
+
+  .console-card {
+    padding: 21px;
+    border-radius: 14px;
+  }
+
+  .hrms-console .dashboard-nav__item:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hrms-console *,
+  .hrms-console *::before,
+  .hrms-console *::after {
+    transition-duration: .01ms !important;
+  }
+}
