@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './Login.css';
 
-const API_BASE_URL = 'http://localhost:8032';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 function Login() {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ function Login() {
 
     try {
       const query = new URLSearchParams(credentials);
-      const response = await fetch(`${API_BASE_URL}/v1/user/login?${query}`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/user/login?${query}`, {
         method: 'POST',
       });
 
@@ -51,7 +51,7 @@ function Login() {
     } catch (requestError) {
       const isNetworkError = requestError instanceof TypeError;
       setError(isNetworkError
-        ? 'Cannot reach the backend at ' + API_BASE_URL + '. Start the backend and allow requests from http://localhost:5173.'
+        ? 'Cannot reach the HRMS API gateway. Start the gateway and its registered services.'
         : requestError.message || 'Could not connect to the server.');
     } finally {
       setLoading(false);
@@ -94,18 +94,16 @@ function Login() {
           <div className="login-heading">
             <span className="login-heading__eyebrow">WELCOME BACK</span>
             <h2>Sign in to your account</h2>
-            <p>Enter your employee ID and password to continue.</p>
+            <p>Enter your details below to continue.</p>
           </div>
 
-          {location.state?.registered && (
-            <div className="login-success" role="status">
-              Registration complete. Sign in with the employee ID and password you just created.
-            </div>
+          {location.state?.notice && (
+            <div className="login-notice" role="status">{location.state.notice}</div>
           )}
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="login-field">
-              <label htmlFor="login-admission-number">Employee ID / Admission number</label>
+              <label htmlFor="login-admission-number">Admission number</label>
               <div className="login-input-wrap">
                 <svg className="login-field__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.7" />
@@ -118,7 +116,7 @@ function Login() {
                   name="admission_no"
                   autoComplete="username"
                   inputMode="numeric"
-                  placeholder="Enter your employee ID"
+                  placeholder="Enter your admission number"
                   value={credentials.admission_no}
                   onChange={handleChange}
                   required
@@ -169,8 +167,7 @@ function Login() {
             </button>
           </form>
 
-          <p className="login-help">Don't have an account? <Link to="/Registration">Register here</Link></p>
-          <p className="login-help">Having trouble signing in? <span>Contact your administrator</span></p>
+          <p className="login-help">New here? <Link to="/Registration">Create an account</Link></p>
           <div className="login-panel__bottom">© {new Date().getFullYear()} HRMS <span>·</span> Secure employee portal</div>
         </div>
       </section>
