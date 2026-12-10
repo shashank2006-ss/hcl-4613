@@ -17,7 +17,7 @@ Repository for HCLTech Full Stack Java training modules, Core Java assessments, 
 | [`hclhrms/`](hclhrms) & [`hrms/`](hrms) | Starter Spring Boot WebMVC HRMS practice projects with employee controllers and repositories. |
 | [`hrmsdatabase/`](hrmsdatabase) | HRMS Employee & Attendance service (Spring Boot 4.2.0, Java 21, Spring Security JWT, Spring Data JPA, MySQL, Eureka client). |
 | [`hrms_microservices/`](hrms_microservices) | Multi-module Maven HRMS microservices suite (`hrmseurekaserver`, `hrmsapigateway`, `hrmspayroll`). |
-| [`HRMSFRONTEND/`](HRMSFRONTEND) | Nexora HRMS React 19 + Vite + Bootstrap 5 frontend connected to the HRMS API Gateway. |
+| [`HRMSFRONTEND/`](HRMSFRONTEND) | HRMS Frontend built with React 19, Vite, and Bootstrap 5, connected to the HRMS API Gateway. |
 | [`jwtDemo/`](jwtDemo) | Full-stack JWT Auth & Posts app (Spring Boot + MySQL + React + Tailwind CSS + Docker Compose) and frontend testing demos ([README](jwtDemo/README.md)). |
 | [`Certificates/`](Certificates) | Java certification PDFs (`InfosysSpringboardJava11.pdf`, `InfosysSpringboardJavaEssentials.pdf`, `java_basic certificate.pdf`). |
 
@@ -25,7 +25,7 @@ Repository for HCLTech Full Stack Java training modules, Core Java assessments, 
 
 ## Key Projects & How to Run
 
-### 1. Nexora HRMS (Microservices + React Frontend)
+### 1. HRMS (Microservices + React Frontend)
 
 The HRMS application is split into a service registry, API gateway, employee/attendance service, payroll service, and React frontend:
 
@@ -35,7 +35,7 @@ The HRMS application is split into a service registry, API gateway, employee/att
 | HRMS Database Service | `hrmsdatabase` | `8032` | Employee auth/directory & attendance APIs (`/v1/user/**`, `/v1/attendance/**`) |
 | HRMS Payroll Service | `hrms_microservices/hrmspayroll` | `8033` | Salary structure & payroll calculation (`/api/payroll/**`, OpenFeign client) |
 | API Gateway | `hrms_microservices/hrmsapigateway` | `8030` | Routes `/api/v1/**` → `hrmsdatabase` and `/api/payroll/**` → `hrmspayroll` |
-| Nexora Frontend | `HRMSFRONTEND` | `5173` | React + Vite UI (proxies `/api/v1` and `/api/payroll` to `http://localhost:8030`) |
+| HRMS Frontend | `HRMSFRONTEND` | `5173` | React + Vite UI (proxies `/api/v1` and `/api/payroll` to `http://localhost:8030`) |
 
 **Prerequisites:** Java 21, Maven, Node.js, and MySQL running on `localhost:3306` with schema `abeshclhrms`.
 
