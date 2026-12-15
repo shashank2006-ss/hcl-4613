@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 
 const DB_API = import.meta.env.VITE_API_BASE_URL || '';
@@ -23,7 +23,9 @@ async function request(base, path, options = {}) {
   let body = text;
   try { body = text ? JSON.parse(text) : null; } catch { /* Plain-text service response. */ }
   if (!response.ok) {
-    throw new Error(typeof body === 'string' ? body : body?.message || body?.error || `Request failed (${response.status})`);
+    const error = new Error(typeof body === 'string' && body ? body : body?.message || body?.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return body;
 }
@@ -67,32 +69,64 @@ function Dashboard() {
     setNoticeError(isError);
   };
 
+  const signOut = useCallback((noticeMessage) => {
+    sessionStorage.removeItem('hrmsToken');
+    sessionStorage.removeItem('hrmsEmployee');
+    navigate('/Login', {
+      replace: true,
+      ...(typeof noticeMessage === 'string' ? { state: { notice: noticeMessage } } : {}),
+    });
+  }, [navigate]);
+
   const loadEmployees = useCallback(async () => {
     try {
       const rows = await request(DB_API, '/api/v1/user/all');
       setEmployees(Array.isArray(rows) ? rows : []);
       setDirectoryError('');
     } catch (error) {
+      if (error.status === 401) {
+        signOut('Your session expired. Please sign in again.');
+        return;
+      }
       setEmployees([]);
       setDirectoryError(error.message);
     }
-  }, []);
+  }, [signOut]);
 
-  useEffect(() => { loadEmployees(); }, [loadEmployees]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const rows = await request(DB_API, '/api/v1/user/all');
+        if (!active) return;
+        setEmployees(Array.isArray(rows) ? rows : []);
+        setDirectoryError('');
+      } catch (error) {
+        if (!active) return;
+        if (error.status === 401) {
+          signOut('Your session expired. Please sign in again.');
+          return;
+        }
+        setEmployees([]);
+        setDirectoryError(error.message);
+      }
+    })();
+    return () => { active = false; };
+  }, [signOut]);
 
   const run = async (operation) => {
     setBusy(true);
     setNotice('');
     setNoticeError(false);
     try { await operation(); }
-    catch (error) { showNotice(error.message || 'The service request failed.', true); }
+    catch (error) {
+      if (error.status === 401) {
+        signOut('Your session expired. Please sign in again.');
+        return;
+      }
+      showNotice(error.message || 'The service request failed.', true);
+    }
     finally { setBusy(false); }
-  };
-
-  const signOut = () => {
-    sessionStorage.removeItem('hrmsToken');
-    sessionStorage.removeItem('hrmsEmployee');
-    navigate('/Login', { replace: true });
   };
 
   const findEmployee = () => run(async () => {
@@ -220,7 +254,7 @@ function Dashboard() {
   return (
     <main className="hrms-dashboard hrms-console">
       <aside className="dashboard-sidebar console-sidebar">
-        <a className="dashboard-brand" href="/Dashboard"><span className="dashboard-brand__mark">✳</span><span>peoplework<span>.</span></span></a>
+        <Link className="dashboard-brand" to="/Dashboard"><span className="dashboard-brand__mark">✳</span><span>peoplework<span>.</span></span></Link>
         <div className="dashboard-sidebar__section">WORKSPACE</div>
         <nav className="dashboard-nav" aria-label="Main navigation">
           {nav.map(([key, icon, label]) => <button key={key} type="button" onClick={() => { setPage(key); setNotice(''); }} className={`dashboard-nav__item${page === key ? ' dashboard-nav__item--active' : ''}`}><span aria-hidden="true">{icon}</span>{label}</button>)}

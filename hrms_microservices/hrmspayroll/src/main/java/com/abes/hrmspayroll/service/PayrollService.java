@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import com.abes.hrmspayroll.client.AttendanceClient;
 import com.abes.hrmspayroll.entity.Payroll;
@@ -69,6 +70,15 @@ public class PayrollService {
             throw new IllegalArgumentException(
                     "Employee ID is required");
         }
+        if (salaryStructure.getBasicSalary() == null || salaryStructure.getBasicSalary().signum() < 0) {
+            throw new IllegalArgumentException(
+                    "Basic salary must be zero or positive");
+        }
+
+        salaryStructure.setHra(nonNegativeOrZero(salaryStructure.getHra(), "HRA"));
+        salaryStructure.setOtherAllowance(nonNegativeOrZero(salaryStructure.getOtherAllowance(), "Other allowance"));
+        salaryStructure.setPf(nonNegativeOrZero(salaryStructure.getPf(), "PF"));
+        salaryStructure.setEsi(nonNegativeOrZero(salaryStructure.getEsi(), "ESI"));
 
         if (salaryRepository.findByEmployeeId(
                 salaryStructure.getEmployeeId()).isPresent()) {
@@ -80,12 +90,22 @@ public class PayrollService {
         return salaryRepository.save(salaryStructure);
     }
 
+    private static BigDecimal nonNegativeOrZero(BigDecimal value, String fieldName) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value.signum() < 0) {
+            throw new IllegalArgumentException(fieldName + " cannot be negative");
+        }
+        return value;
+    }
+
     // Get Salary Structure
 
     public SalaryStructure getSalaryStructure(Long employeeId) {
 
         return salaryRepository.findByEmployeeId(employeeId)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new NoSuchElementException(
                         "Salary structure not found"));
     }
 
