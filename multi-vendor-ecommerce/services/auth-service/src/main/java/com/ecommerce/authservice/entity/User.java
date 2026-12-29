@@ -23,7 +23,7 @@ public class User {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "auth_provider", nullable = false, length = 20)
+    @Column(name = "auth_provider", nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private AuthProvider authProvider = AuthProvider.LOCAL;
 
     @Column(name = "provider_user_id", length = 150)
