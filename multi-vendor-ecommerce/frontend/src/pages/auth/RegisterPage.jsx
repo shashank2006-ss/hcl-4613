@@ -9,7 +9,7 @@ export default function RegisterPage() {
   const { register, sendPhoneOtp, verifyPhoneOtp, resendPhoneOtp } = useAuth();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState('phone'); // 'phone' | 'email'
+  const [mode, setMode] = useState('email'); // 'email' | 'phone'
   const [phoneForm, setPhoneForm] = useState({ firstName: '', lastName: '', phoneNumber: '' });
   const [emailForm, setEmailForm] = useState({
     firstName: '',
@@ -91,18 +91,6 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => {
-                setMode('phone');
-                setError('');
-              }}
-              className={`rounded-lg py-2.5 transition ${
-                mode === 'phone' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Mobile OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 setMode('email');
                 setError('');
               }}
@@ -111,6 +99,18 @@ export default function RegisterPage() {
               }`}
             >
               Email &amp; Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('phone');
+                setError('');
+              }}
+              className={`rounded-lg py-2.5 transition ${
+                mode === 'phone' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Mobile OTP
             </button>
           </div>
 

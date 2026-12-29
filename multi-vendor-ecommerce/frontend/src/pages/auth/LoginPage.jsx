@@ -10,7 +10,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [mode, setMode] = useState('phone'); // 'phone' | 'password'
+  const [mode, setMode] = useState('password'); // 'password' | 'phone'
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -105,18 +105,6 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => {
-                setMode('phone');
-                setError('');
-              }}
-              className={`rounded-lg py-2.5 transition ${
-                mode === 'phone' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Phone OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 setMode('password');
                 setError('');
               }}
@@ -125,6 +113,18 @@ export default function LoginPage() {
               }`}
             >
               Email &amp; Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('phone');
+                setError('');
+              }}
+              className={`rounded-lg py-2.5 transition ${
+                mode === 'phone' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Phone OTP
             </button>
           </div>
 
