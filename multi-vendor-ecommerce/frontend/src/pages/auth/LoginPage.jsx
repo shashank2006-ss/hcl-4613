@@ -19,12 +19,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const redirectAfterLogin = (data) => {
+    const roles = data.roles || [];
     const from = location.state?.from;
-    if (from) {
+    const canVisitFrom =
+      from &&
+      (!from.startsWith('/admin') || roles.includes('ROLE_ADMIN')) &&
+      (!from.startsWith('/vendor') || roles.includes('ROLE_VENDOR') || from === '/vendor/apply');
+
+    if (canVisitFrom) {
       navigate(from, { replace: true });
-    } else if (data.roles?.includes('ROLE_ADMIN')) {
+    } else if (roles.includes('ROLE_ADMIN')) {
       navigate('/admin', { replace: true });
-    } else if (data.roles?.includes('ROLE_VENDOR')) {
+    } else if (roles.includes('ROLE_VENDOR')) {
       navigate('/vendor', { replace: true });
     } else {
       navigate('/', { replace: true });

@@ -11,7 +11,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const syncCartCount = () => {
-      if (!isAuthenticated) {
+      if (!isAuthenticated || !localStorage.getItem('ecommerce_auth')) {
         setCartCount(0);
         return;
       }
@@ -27,8 +27,8 @@ export default function Navbar() {
   }, [isAuthenticated]);
 
   const handleLogout = async () => {
+    navigate('/login', { replace: true, state: null });
     await logout();
-    navigate('/login');
   };
 
   return (
