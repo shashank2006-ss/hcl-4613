@@ -1,0 +1,231 @@
+x-service-env: &common-service-env
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_USERNAME: root
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx256m -Xms128m}
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./deploy/mysql/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: infrastructure/eureka-server
+    restart: unless-stopped
+    environment:
+      EUREKA_HOSTNAME: eureka-server
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx256m -Xms128m}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/eureka/apps > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: infrastructure/api-gateway
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx256m -Xms128m}
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: *common-service-env
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@ecommerce.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD in .env}
+      AUTH_OTP_ENABLED: ${AUTH_OTP_ENABLED:-true}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      OAUTH2_FRONTEND_REDIRECT_URI: ${OAUTH2_FRONTEND_REDIRECT_URI:-http://localhost/oauth2/callback}
+      OAUTH2_BACKEND_BASE_URL: ${PUBLIC_GATEWAY_URL:-http://localhost}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-replace-with-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-replace-with-google-client-secret}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-replace-with-github-client-id}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-replace-with-github-client-secret}
+
+  user-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/user-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  vendor-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/vendor-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  product-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/product-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    volumes:
+      - ./services/product-service/uploads/products:/app/uploads/products
+    environment:
+      <<: *common-service-env
+      PUBLIC_GATEWAY_URL: ${PUBLIC_GATEWAY_URL:-http://localhost}
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/inventory-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/cart-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  order-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/order-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/payment-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: *common-service-env
+      PAYMENT_KEY_SECRET: ${PAYMENT_KEY_SECRET:-dev_razorpay_key_secret_2026}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev_razorpay_webhook_secret_2026}
+
+  review-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/review-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/service.Dockerfile
+      args:
+        MODULE_DIR: services/notification-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment: *common-service-env
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "${APP_PORT:-80}:80"
+
+volumes:
+  mysql_data:
