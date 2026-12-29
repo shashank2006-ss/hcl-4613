@@ -33,48 +33,51 @@ public class OtpService {
     }
 
     @Transactional
-    public String issueLoginChallenge(User user) {
-        otpRepository.invalidateActiveOtps(user.getId(), OtpPurpose.LOGIN, Instant.now());
+    public IssuedChallenge issueChallenge(User user, OtpPurpose purpose) {
+        otpRepository.invalidateActiveOtps(user.getId(), purpose, Instant.now());
 
         String rawOtp = CryptoUtils.generateNumericOtp(6);
         String rawChallenge = CryptoUtils.generateOpaqueToken();
 
-        EmailOtp entity = buildOtpEntity(user, OtpPurpose.LOGIN, rawOtp, CryptoUtils.sha256Hex(rawChallenge));
+        EmailOtp entity = buildOtpEntity(user, purpose, rawOtp, CryptoUtils.sha256Hex(rawChallenge));
         otpRepository.save(entity);
-        emailService.sendOtpEmail(user.getEmail(), rawOtp, OtpPurpose.LOGIN, Math.max(1, otpTtlSeconds / 60));
-        return rawChallenge;
+        emailService.sendOtpEmail(user.getEmail(), rawOtp, purpose, Math.max(1, otpTtlSeconds / 60));
+
+        String devPreview = emailService.isSmtpConfigured() ? null : rawOtp;
+        return new IssuedChallenge(rawChallenge, purpose, user.getEmail(), devPreview);
     }
 
     @Transactional
-    public String resendLoginChallenge(String rawChallengeToken) {
+    public IssuedChallenge resendChallenge(String rawChallengeToken) {
         EmailOtp existing = otpRepository
-                .findByChallengeTokenHashAndPurpose(CryptoUtils.sha256Hex(rawChallengeToken), OtpPurpose.LOGIN)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid login challenge"));
+                .findByChallengeTokenHash(CryptoUtils.sha256Hex(rawChallengeToken))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid OTP session"));
 
         if (existing.isConsumed()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "OTP session already completed; please log in again");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OTP session already completed; please restart");
         }
-        return issueLoginChallenge(existing.getUser());
+        return issueChallenge(existing.getUser(), existing.getPurpose());
     }
 
     @Transactional
-    public User verifyLoginChallenge(String rawChallengeToken, String rawOtp) {
+    public VerifiedChallenge verifyChallenge(String rawChallengeToken, String rawOtp) {
         EmailOtp otpEntity = otpRepository
-                .findByChallengeTokenHashAndPurpose(CryptoUtils.sha256Hex(rawChallengeToken), OtpPurpose.LOGIN)
+                .findByChallengeTokenHash(CryptoUtils.sha256Hex(rawChallengeToken))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP session"));
 
         validateAndConsumeOtp(otpEntity, rawOtp);
-        return otpEntity.getUser();
+        return new VerifiedChallenge(otpEntity.getUser(), otpEntity.getPurpose());
     }
 
     @Transactional
-    public void issuePasswordResetOtp(User user) {
+    public String issuePasswordResetOtp(User user) {
         otpRepository.invalidateActiveOtps(user.getId(), OtpPurpose.PASSWORD_RESET, Instant.now());
 
         String rawOtp = CryptoUtils.generateNumericOtp(6);
         EmailOtp entity = buildOtpEntity(user, OtpPurpose.PASSWORD_RESET, rawOtp, null);
         otpRepository.save(entity);
         emailService.sendOtpEmail(user.getEmail(), rawOtp, OtpPurpose.PASSWORD_RESET, Math.max(1, otpTtlSeconds / 60));
+        return emailService.isSmtpConfigured() ? null : rawOtp;
     }
 
     @Transactional
@@ -120,5 +123,11 @@ public class OtpService {
 
         otpEntity.setConsumedAt(Instant.now());
         otpRepository.save(otpEntity);
+    }
+
+    public record IssuedChallenge(String challengeToken, OtpPurpose purpose, String email, String devOtpPreview) {
+    }
+
+    public record VerifiedChallenge(User user, OtpPurpose purpose) {
     }
 }

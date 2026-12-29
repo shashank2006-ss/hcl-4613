@@ -54,24 +54,34 @@ public class AuthService {
     }
 
     @Transactional
-    public UserSummaryResponse register(RegisterRequest request) {
+    public LoginResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (userRepository.existsByEmail(email)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
+        User existing = userRepository.findByEmail(email).orElse(null);
+
+        if (existing != null && existing.isEmailVerified()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered. Please sign in.");
         }
 
-        Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
-
-        User user = new User();
-        user.setEmail(email);
+        User user = (existing != null) ? existing : new User();
+        if (existing == null) {
+            Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
+                    .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
+            user.setEmail(email);
+            user.setAuthProvider(AuthProvider.LOCAL);
+            user.setStatus(UserStatus.ACTIVE);
+            user.addRole(customerRole);
+        }
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setAuthProvider(AuthProvider.LOCAL);
-        user.setStatus(UserStatus.ACTIVE);
-        user.addRole(customerRole);
 
+        if (!otpEnabled) {
+            user.setEmailVerified(true);
+            User saved = userRepository.save(user);
+            return LoginResponse.authenticated(tokenService.issueTokens(saved));
+        }
+
+        user.setEmailVerified(false);
         User saved = userRepository.save(user);
-        return UserSummaryResponse.from(saved);
+        return toChallengeResponse(otpService.issueChallenge(saved, OtpPurpose.REGISTER));
     }
 
     @Transactional
@@ -94,35 +104,56 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
 
-        if (!otpEnabled) {
-            return LoginResponse.authenticated(tokenService.issueTokens(user));
+        // Standard big-site flow: require OTP once if email isn't verified yet; otherwise sign in directly.
+        if (otpEnabled && !user.isEmailVerified()) {
+            return toChallengeResponse(otpService.issueChallenge(user, OtpPurpose.REGISTER));
         }
 
-        String challengeToken = otpService.issueLoginChallenge(user);
-        return LoginResponse.otpChallenge(challengeToken, user.getEmail(), otpService.getOtpTtlSeconds());
+        return LoginResponse.authenticated(tokenService.issueTokens(user));
     }
 
     @Transactional
-    public AuthResponse verifyLoginOtp(VerifyOtpRequest request) {
-        User user = otpService.verifyLoginChallenge(request.challengeToken(), request.otp());
+    public LoginResponse requestPasswordlessLoginOtp(ForgotPasswordRequest request) {
+        String email = request.email().trim().toLowerCase();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No account found for this email. Please sign up first."));
+
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(HttpStatus.FORBIDDEN, "User account is suspended");
         }
+
+        return toChallengeResponse(otpService.issueChallenge(user, OtpPurpose.LOGIN));
+    }
+
+    @Transactional
+    public AuthResponse verifyOtp(VerifyOtpRequest request) {
+        OtpService.VerifiedChallenge verified = otpService.verifyChallenge(request.challengeToken(), request.otp());
+        User user = verified.user();
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "User account is suspended");
+        }
+
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
+            userRepository.save(user);
+        }
+
         return tokenService.issueTokens(user);
     }
 
     @Transactional
-    public LoginResponse resendLoginOtp(ResendOtpRequest request) {
-        String newChallengeToken = otpService.resendLoginChallenge(request.challengeToken());
-        return LoginResponse.otpChallenge(newChallengeToken, null, otpService.getOtpTtlSeconds());
+    public LoginResponse resendOtp(ResendOtpRequest request) {
+        return toChallengeResponse(otpService.resendChallenge(request.challengeToken()));
     }
 
     @Transactional
-    public void forgotPassword(ForgotPasswordRequest request) {
+    public String forgotPassword(ForgotPasswordRequest request) {
         String email = request.email().trim().toLowerCase();
-        userRepository.findByEmail(email)
+        return userRepository.findByEmail(email)
                 .filter(u -> u.getStatus() == UserStatus.ACTIVE)
-                .ifPresent(otpService::issuePasswordResetOtp);
+                .map(otpService::issuePasswordResetOtp)
+                .orElse(null);
     }
 
     @Transactional
@@ -137,6 +168,7 @@ public class AuthService {
 
         otpService.verifyAndConsumePasswordResetOtp(user, request.otp());
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setEmailVerified(true);
         userRepository.save(user);
         refreshTokenRepository.revokeAllActiveTokensByUserId(user.getId(), Instant.now());
     }
@@ -207,5 +239,15 @@ public class AuthService {
             refreshTokenRepository.revokeAllActiveTokensByUserId(userId, Instant.now());
         }
         return UserSummaryResponse.from(saved);
+    }
+
+    private LoginResponse toChallengeResponse(OtpService.IssuedChallenge issued) {
+        return LoginResponse.otpChallenge(
+                issued.purpose().name(),
+                issued.challengeToken(),
+                issued.email(),
+                otpService.getOtpTtlSeconds(),
+                issued.devOtpPreview()
+        );
     }
 }

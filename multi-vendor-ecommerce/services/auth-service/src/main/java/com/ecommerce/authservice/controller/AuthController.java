@@ -3,14 +3,15 @@ package com.ecommerce.authservice.controller;
 import com.ecommerce.authservice.dto.request.*;
 import com.ecommerce.authservice.dto.response.AuthResponse;
 import com.ecommerce.authservice.dto.response.LoginResponse;
-import com.ecommerce.authservice.dto.response.UserSummaryResponse;
 import com.ecommerce.authservice.service.AuthService;
 import com.ecommerce.authservice.service.OAuthService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -19,16 +20,23 @@ public class AuthController {
 
     private final AuthService authService;
     private final OAuthService oAuthService;
+    private final String googleClientId;
+    private final String githubClientId;
 
-    public AuthController(AuthService authService, OAuthService oAuthService) {
+    public AuthController(
+            AuthService authService,
+            OAuthService oAuthService,
+            @Value("${spring.security.oauth2.client.registration.google.client-id:}") String googleClientId,
+            @Value("${spring.security.oauth2.client.registration.github.client-id:}") String githubClientId) {
         this.authService = authService;
         this.oAuthService = oAuthService;
+        this.googleClientId = googleClientId;
+        this.githubClientId = githubClientId;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserSummaryResponse> register(@Valid @RequestBody RegisterRequest request) {
-        UserSummaryResponse created = authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     @PostMapping("/login")
@@ -36,22 +44,30 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    @PostMapping("/login-otp")
+    public ResponseEntity<LoginResponse> requestLoginOtp(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.requestPasswordlessLoginOtp(request));
+    }
+
     @PostMapping("/verify-otp")
     public ResponseEntity<AuthResponse> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
-        return ResponseEntity.ok(authService.verifyLoginOtp(request));
+        return ResponseEntity.ok(authService.verifyOtp(request));
     }
 
     @PostMapping("/resend-otp")
     public ResponseEntity<LoginResponse> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
-        return ResponseEntity.ok(authService.resendLoginOtp(request));
+        return ResponseEntity.ok(authService.resendOtp(request));
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        authService.forgotPassword(request);
-        return ResponseEntity.ok(Map.of(
-                "message", "If an active account exists for this email, a 6-digit reset OTP has been sent."
-        ));
+    public ResponseEntity<Map<String, Object>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        String devPreview = authService.forgotPassword(request);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", "If an active account exists for this email, a 6-digit reset OTP has been sent.");
+        if (devPreview != null) {
+            body.put("devOtpPreview", devPreview);
+        }
+        return ResponseEntity.ok(body);
     }
 
     @PostMapping("/reset-password")
@@ -65,6 +81,14 @@ public class AuthController {
         return ResponseEntity.ok(oAuthService.exchangeCode(request.code()));
     }
 
+    @GetMapping("/oauth2/providers")
+    public ResponseEntity<Map<String, Boolean>> getConfiguredProviders() {
+        return ResponseEntity.ok(Map.of(
+                "google", isConfigured(googleClientId, "replace-with-google-client-id"),
+                "github", isConfigured(githubClientId, "replace-with-github-client-id")
+        ));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(authService.refresh(request));
@@ -74,5 +98,9 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> logout(@Valid @RequestBody RefreshTokenRequest request) {
         authService.logout(request);
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
+
+    private boolean isConfigured(String clientId, String placeholder) {
+        return clientId != null && !clientId.isBlank() && !placeholder.equals(clientId);
     }
 }

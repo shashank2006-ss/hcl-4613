@@ -24,14 +24,24 @@ public class EmailService {
         this.mailUsername = mailUsername;
     }
 
-    public void sendOtpEmail(String toEmail, String otp, OtpPurpose purpose, long ttlMinutes) {
-        String subject = (purpose == OtpPurpose.LOGIN)
-                ? "Your MarketHub Login Verification Code"
-                : "Your MarketHub Password Reset Code";
+    public boolean isSmtpConfigured() {
+        return mailSenderProvider.getIfAvailable() != null
+                && mailUsername != null
+                && !mailUsername.isBlank();
+    }
 
-        String action = (purpose == OtpPurpose.LOGIN)
-                ? "complete your sign-in"
-                : "reset your password";
+    public void sendOtpEmail(String toEmail, String otp, OtpPurpose purpose, long ttlMinutes) {
+        String subject = switch (purpose) {
+            case REGISTER -> "Verify Your MarketHub Email";
+            case LOGIN -> "Your MarketHub Login OTP";
+            case PASSWORD_RESET -> "Your MarketHub Password Reset Code";
+        };
+
+        String action = switch (purpose) {
+            case REGISTER -> "verify your email and activate your account";
+            case LOGIN -> "sign in to your account";
+            case PASSWORD_RESET -> "reset your password";
+        };
 
         String body = """
                 Hello,
@@ -43,11 +53,9 @@ public class EmailService {
                 This code expires in %d minutes. If you did not request this, you can safely ignore this email.
                 """.formatted(action, otp, ttlMinutes);
 
-        // Always log in local dev so OTP flows remain testable without Gmail credentials.
         log.info("[OTP EMAIL] to={} purpose={} code={}", toEmail, purpose, otp);
 
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
+        if (!isSmtpConfigured()) {
             return;
         }
 
@@ -57,9 +65,9 @@ public class EmailService {
             message.setTo(toEmail);
             message.setSubject(subject);
             message.setText(body);
-            mailSender.send(message);
+            mailSenderProvider.getIfAvailable().send(message);
         } catch (Exception ex) {
-            log.warn("SMTP delivery failed for {} (OTP logged above for dev): {}", toEmail, ex.getMessage());
+            log.warn("SMTP delivery failed for {} (OTP logged above): {}", toEmail, ex.getMessage());
         }
     }
 }

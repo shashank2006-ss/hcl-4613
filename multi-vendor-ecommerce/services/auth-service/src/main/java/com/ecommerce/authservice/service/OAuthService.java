@@ -46,11 +46,16 @@ public class OAuthService {
                     if (existing.getStatus() != UserStatus.ACTIVE) {
                         throw new ApiException(HttpStatus.FORBIDDEN, "User account is suspended");
                     }
+                    boolean dirty = false;
                     if (existing.getProviderUserId() == null && providerUserId != null) {
                         existing.setProviderUserId(providerUserId);
-                        return userRepository.save(existing);
+                        dirty = true;
                     }
-                    return existing;
+                    if (!existing.isEmailVerified()) {
+                        existing.setEmailVerified(true);
+                        dirty = true;
+                    }
+                    return dirty ? userRepository.save(existing) : existing;
                 })
                 .orElseGet(() -> registerOAuthUser(normalizedEmail, provider, providerUserId));
 
@@ -91,6 +96,7 @@ public class OAuthService {
         created.setPasswordHash(null);
         created.setAuthProvider(provider);
         created.setProviderUserId(providerUserId);
+        created.setEmailVerified(true);
         created.setStatus(UserStatus.ACTIVE);
         created.addRole(customerRole);
         return userRepository.save(created);

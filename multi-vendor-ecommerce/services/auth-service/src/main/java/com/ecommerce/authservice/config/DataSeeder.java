@@ -43,7 +43,12 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         String normalizedEmail = adminEmail.trim().toLowerCase();
-        if (!userRepository.existsByEmail(normalizedEmail)) {
+        userRepository.findByEmail(normalizedEmail).ifPresentOrElse(existing -> {
+            if (!existing.isEmailVerified()) {
+                existing.setEmailVerified(true);
+                userRepository.save(existing);
+            }
+        }, () -> {
             Role adminRole = roleRepository.findByName(RoleName.ROLE_ADMIN)
                     .orElseThrow();
 
@@ -51,9 +56,10 @@ public class DataSeeder implements CommandLineRunner {
             admin.setEmail(normalizedEmail);
             admin.setPasswordHash(passwordEncoder.encode(adminPassword));
             admin.setStatus(UserStatus.ACTIVE);
+            admin.setEmailVerified(true);
             admin.addRole(adminRole);
 
             userRepository.save(admin);
-        }
+        });
     }
 }

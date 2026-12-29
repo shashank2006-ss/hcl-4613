@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/login-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/resend-otp",
                                 "/api/auth/refresh",
@@ -61,6 +62,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/oauth2/exchange",
+                                "/api/auth/oauth2/providers",
                                 "/oauth2/**",
                                 "/login/oauth2/**"
                         ).permitAll()
