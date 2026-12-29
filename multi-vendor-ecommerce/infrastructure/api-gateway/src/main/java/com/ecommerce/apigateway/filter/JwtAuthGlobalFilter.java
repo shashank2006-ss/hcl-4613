@@ -90,6 +90,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
     private boolean isPublicEndpoint(String path, HttpMethod method) {
         if (path.equals("/api/auth/register")
                 || path.equals("/api/auth/login")
+                || path.equals("/api/auth/login-otp")
                 || path.equals("/api/auth/verify-otp")
                 || path.equals("/api/auth/resend-otp")
                 || path.equals("/api/auth/refresh")
@@ -97,6 +98,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
                 || path.equals("/api/auth/forgot-password")
                 || path.equals("/api/auth/reset-password")
                 || path.equals("/api/auth/oauth2/exchange")
+                || path.equals("/api/auth/oauth2/providers")
                 || path.startsWith("/oauth2/")
                 || path.startsWith("/login/oauth2/")
                 || path.equals("/api/payments/webhook")) {
