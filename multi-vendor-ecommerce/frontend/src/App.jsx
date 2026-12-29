@@ -4,6 +4,8 @@ import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import OAuthCallbackPage from './pages/auth/OAuthCallbackPage';
 import HomePage from './pages/storefront/HomePage';
 import ProductDetailPage from './pages/storefront/ProductDetailPage';
 import CartPage from './pages/storefront/CartPage';
@@ -13,10 +15,6 @@ import AccountPage from './pages/storefront/AccountPage';
 import VendorApplyPage from './pages/vendor/VendorApplyPage';
 import VendorDashboardPage from './pages/vendor/VendorDashboard';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
-
-function Placeholder({ title }) {
-  return <div className="py-12 text-center text-lg font-semibold text-slate-700">{title} (coming next)</div>;
-}
 
 export default function App() {
   return (
@@ -30,6 +28,8 @@ export default function App() {
               <Route path="/products/:id" element={<ProductDetailPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/oauth2/callback" element={<OAuthCallbackPage />} />
               <Route path="/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
               <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />

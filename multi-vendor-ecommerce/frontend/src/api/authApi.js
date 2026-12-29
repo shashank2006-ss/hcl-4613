@@ -4,6 +4,43 @@ export const authApi = {
   login: (credentials) =>
     apiRequest('/api/auth/login', { method: 'POST', body: credentials, auth: false }),
 
+  verifyOtp: (challengeToken, otp) =>
+    apiRequest('/api/auth/verify-otp', {
+      method: 'POST',
+      body: { challengeToken, otp },
+      auth: false,
+    }),
+
+  resendOtp: (challengeToken) =>
+    apiRequest('/api/auth/resend-otp', {
+      method: 'POST',
+      body: { challengeToken },
+      auth: false,
+    }),
+
+  forgotPassword: (email) =>
+    apiRequest('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
+
+  resetPassword: (email, otp, newPassword) =>
+    apiRequest('/api/auth/reset-password', {
+      method: 'POST',
+      body: { email, otp, newPassword },
+      auth: false,
+    }),
+
+  exchangeOAuthCode: (code) =>
+    apiRequest('/api/auth/oauth2/exchange', {
+      method: 'POST',
+      body: { code },
+      auth: false,
+    }),
+
+  getOAuthLoginUrl: (provider) => `http://localhost:8080/oauth2/authorization/${provider}`,
+
   register: (payload) =>
     apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
 

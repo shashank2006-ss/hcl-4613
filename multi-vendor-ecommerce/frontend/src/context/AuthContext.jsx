@@ -18,23 +18,38 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = async (email, password) => {
-    const data = await authApi.login({ email, password });
+  const applySession = (data) => {
     setStoredAuth(data);
     setAuth(data);
     return data;
   };
 
-  const register = async (form) => {
-    return authApi.register(form);
+  const login = async (email, password) => {
+    const res = await authApi.login({ email, password });
+    if (!res.otpRequired && res.auth) {
+      applySession(res.auth);
+    }
+    return res;
   };
+
+  const verifyOtp = async (challengeToken, otp) => {
+    const data = await authApi.verifyOtp(challengeToken, otp);
+    return applySession(data);
+  };
+
+  const resendOtp = (challengeToken) => authApi.resendOtp(challengeToken);
+
+  const completeOAuthLogin = async (code) => {
+    const data = await authApi.exchangeOAuthCode(code);
+    return applySession(data);
+  };
+
+  const register = (form) => authApi.register(form);
 
   const refreshSession = async () => {
     if (!auth?.refreshToken) return null;
     const data = await authApi.refresh(auth.refreshToken);
-    setStoredAuth(data);
-    setAuth(data);
-    return data;
+    return applySession(data);
   };
 
   const logout = async () => {
@@ -61,6 +76,9 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(auth?.accessToken),
         hasRole,
         login,
+        verifyOtp,
+        resendOtp,
+        completeOAuthLogin,
         register,
         refreshSession,
         logout,
