@@ -4,6 +4,12 @@ export const authApi = {
   login: (credentials) =>
     apiRequest('/api/auth/login', { method: 'POST', body: credentials, auth: false }),
 
+  requestLoginOtp: (email) =>
+    apiRequest('/api/auth/login-otp', { method: 'POST', body: { email }, auth: false }),
+
+  register: (payload) =>
+    apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
+
   verifyOtp: (challengeToken, otp) =>
     apiRequest('/api/auth/verify-otp', {
       method: 'POST',
@@ -39,10 +45,10 @@ export const authApi = {
       auth: false,
     }),
 
-  getOAuthLoginUrl: (provider) => `${API_BASE_URL}/oauth2/authorization/${provider}`,
+  getOAuthProviders: () =>
+    apiRequest('/api/auth/oauth2/providers', { auth: false }),
 
-  register: (payload) =>
-    apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
+  getOAuthLoginUrl: (provider) => `${API_BASE_URL}/oauth2/authorization/${provider}`,
 
   refresh: (refreshToken) =>
     apiRequest('/api/auth/refresh', { method: 'POST', body: { refreshToken }, auth: false }),

@@ -32,6 +32,16 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const requestLoginOtp = (email) => authApi.requestLoginOtp(email);
+
+  const register = async (form) => {
+    const res = await authApi.register(form);
+    if (!res.otpRequired && res.auth) {
+      applySession(res.auth);
+    }
+    return res;
+  };
+
   const verifyOtp = async (challengeToken, otp) => {
     const data = await authApi.verifyOtp(challengeToken, otp);
     return applySession(data);
@@ -43,8 +53,6 @@ export function AuthProvider({ children }) {
     const data = await authApi.exchangeOAuthCode(code);
     return applySession(data);
   };
-
-  const register = (form) => authApi.register(form);
 
   const refreshSession = async () => {
     if (!auth?.refreshToken) return null;
@@ -76,10 +84,11 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(auth?.accessToken),
         hasRole,
         login,
+        requestLoginOtp,
+        register,
         verifyOtp,
         resendOtp,
         completeOAuthLogin,
-        register,
         refreshSession,
         logout,
       }}

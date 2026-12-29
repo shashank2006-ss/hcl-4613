@@ -9,6 +9,7 @@ export default function ForgotPasswordPage() {
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [msg, setMsg] = useState('');
+  const [devPreview, setDevPreview] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -16,10 +17,12 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError('');
     setMsg('');
+    setDevPreview('');
     setLoading(true);
     try {
       const res = await authApi.forgotPassword(email);
       setMsg(res.message);
+      setDevPreview(res.devOtpPreview || '');
       setStep(2);
     } catch (err) {
       setError(err.message);
@@ -52,6 +55,12 @@ export default function ForgotPasswordPage() {
       </p>
 
       {msg && <div className="mt-4 rounded-lg bg-indigo-50 px-4 py-2.5 text-sm text-indigo-800">{msg}</div>}
+      {devPreview && (
+        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+          <strong>Dev Preview (SMTP not set):</strong> Reset code is{' '}
+          <code className="rounded bg-amber-100 px-1.5 py-0.5 text-sm font-bold">{devPreview}</code>
+        </div>
+      )}
       {error && <div className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</div>}
 
       {step === 1 ? (
