@@ -22,7 +22,7 @@ public class EmailOtp {
     private User user;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
     private OtpPurpose purpose;
 
     @Column(name = "otp_hash", nullable = false, length = 64)
