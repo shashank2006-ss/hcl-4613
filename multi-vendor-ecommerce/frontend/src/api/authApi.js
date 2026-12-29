@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { API_BASE_URL, apiRequest } from './client';
 
 export const authApi = {
   login: (credentials) =>
@@ -39,7 +39,7 @@ export const authApi = {
       auth: false,
     }),
 
-  getOAuthLoginUrl: (provider) => `http://localhost:8080/oauth2/authorization/${provider}`,
+  getOAuthLoginUrl: (provider) => `${API_BASE_URL}/oauth2/authorization/${provider}`,
 
   register: (payload) =>
     apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
