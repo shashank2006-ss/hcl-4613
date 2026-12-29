@@ -214,7 +214,13 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
-    environment: *common-service-env
+    environment:
+      <<: *common-service-env
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
 
   frontend:
     build:

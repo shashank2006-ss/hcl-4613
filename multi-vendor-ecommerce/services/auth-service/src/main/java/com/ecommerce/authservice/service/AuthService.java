@@ -3,6 +3,7 @@ package com.ecommerce.authservice.service;
 import com.ecommerce.authservice.dto.request.*;
 import com.ecommerce.authservice.dto.response.AuthResponse;
 import com.ecommerce.authservice.dto.response.LoginResponse;
+import com.ecommerce.authservice.dto.response.UserContactResponse;
 import com.ecommerce.authservice.dto.response.UserSummaryResponse;
 import com.ecommerce.authservice.entity.*;
 import com.ecommerce.authservice.exception.ApiException;
@@ -262,6 +263,13 @@ public class AuthService {
         user.addRole(vendorRole);
         User saved = userRepository.save(user);
         return UserSummaryResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public UserContactResponse getUserContact(Long authUserId) {
+        User user = userRepository.findById(authUserId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
+        return new UserContactResponse(user.getId(), user.getEmail(), user.getPhoneNumber());
     }
 
     @Transactional(readOnly = true)

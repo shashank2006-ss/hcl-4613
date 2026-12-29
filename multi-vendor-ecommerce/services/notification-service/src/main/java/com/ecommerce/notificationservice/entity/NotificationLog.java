@@ -32,7 +32,7 @@ public class NotificationLog {
     private Notification notification;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private NotificationChannel channel;
 
     @Enumerated(EnumType.STRING)

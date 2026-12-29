@@ -51,8 +51,7 @@ public class OtpService {
         otpRepository.save(entity);
         emailService.sendOtpEmail(user.getEmail(), rawOtp, purpose, Math.max(1, otpTtlSeconds / 60));
 
-        String devPreview = emailService.isSmtpConfigured() ? null : rawOtp;
-        return new IssuedChallenge(rawChallenge, purpose, user.getEmail(), devPreview);
+        return new IssuedChallenge(rawChallenge, purpose, user.getEmail(), null);
     }
 
     @Transactional
@@ -92,8 +91,7 @@ public class OtpService {
         phoneOtpRepository.save(entity);
 
         smsService.sendOtpSms(normalizedPhone, rawOtp, Math.max(1, otpTtlSeconds / 60));
-        String devPreview = smsService.isSmsConfigured() ? null : rawOtp;
-        return new IssuedPhoneChallenge(rawChallenge, normalizedPhone, devPreview);
+        return new IssuedPhoneChallenge(rawChallenge, normalizedPhone, null);
     }
 
     @Transactional
@@ -140,7 +138,7 @@ public class OtpService {
         EmailOtp entity = buildOtpEntity(user, OtpPurpose.PASSWORD_RESET, rawOtp, null);
         otpRepository.save(entity);
         emailService.sendOtpEmail(user.getEmail(), rawOtp, OtpPurpose.PASSWORD_RESET, Math.max(1, otpTtlSeconds / 60));
-        return emailService.isSmtpConfigured() ? null : rawOtp;
+        return null;
     }
 
     @Transactional

@@ -1,5 +1,6 @@
 package com.ecommerce.notificationservice.service;
 
+import com.ecommerce.notificationservice.client.AuthClient;
 import com.ecommerce.notificationservice.dto.request.SendNotificationRequest;
 import com.ecommerce.notificationservice.dto.response.NotificationResponse;
 import com.ecommerce.notificationservice.entity.DeliveryStatus;
@@ -26,12 +27,18 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationLogRepository notificationLogRepository;
+    private final AuthClient authClient;
+    private final ExternalDispatchService externalDispatchService;
 
     public NotificationService(
             NotificationRepository notificationRepository,
-            NotificationLogRepository notificationLogRepository) {
+            NotificationLogRepository notificationLogRepository,
+            AuthClient authClient,
+            ExternalDispatchService externalDispatchService) {
         this.notificationRepository = notificationRepository;
         this.notificationLogRepository = notificationLogRepository;
+        this.authClient = authClient;
+        this.externalDispatchService = externalDispatchService;
     }
 
     @Transactional
@@ -43,12 +50,25 @@ public class NotificationService {
         notification.setMessage(request.message().trim());
 
         Notification saved = notificationRepository.save(notification);
-
         recordDeliveryLog(saved, NotificationChannel.IN_APP, DeliveryStatus.SENT);
+
+        AuthClient.UserContact contact = fetchContactSafely(saved.getUserId());
         if (request.sendEmail()) {
-            log.info("[SIMULATED EMAIL] userId={} type={} subject={}",
-                    saved.getUserId(), saved.getType(), saved.getSubject());
-            recordDeliveryLog(saved, NotificationChannel.EMAIL, DeliveryStatus.SENT);
+            DeliveryStatus emailStatus = (contact != null && contact.email() != null)
+                    ? externalDispatchService.sendEmail(contact.email(), saved.getSubject(), saved.getMessage())
+                    : DeliveryStatus.SKIPPED;
+            recordDeliveryLog(saved, NotificationChannel.EMAIL, emailStatus);
+        }
+
+        if (contact != null && contact.phoneNumber() != null) {
+            DeliveryStatus smsStatus = externalDispatchService.sendSms(
+                    contact.phoneNumber(),
+                    saved.getSubject(),
+                    saved.getMessage()
+            );
+            if (smsStatus != DeliveryStatus.SKIPPED) {
+                recordDeliveryLog(saved, NotificationChannel.SMS, smsStatus);
+            }
         }
 
         return NotificationResponse.from(saved);
@@ -82,6 +102,15 @@ public class NotificationService {
     @Transactional
     public int markAllAsRead(Long userId) {
         return notificationRepository.markAllAsReadByUserId(userId, Instant.now());
+    }
+
+    private AuthClient.UserContact fetchContactSafely(Long userId) {
+        try {
+            return authClient.getUserContact(userId);
+        } catch (Exception ex) {
+            log.warn("Could not fetch user contact for notification userId={}: {}", userId, ex.getMessage());
+            return null;
+        }
     }
 
     private void recordDeliveryLog(Notification notification, NotificationChannel channel, DeliveryStatus status) {

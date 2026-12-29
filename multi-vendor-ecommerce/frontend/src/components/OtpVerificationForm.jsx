@@ -17,7 +17,6 @@ export default function OtpVerificationForm({
   const [info, setInfo] = useState(
     `We sent a 6-digit verification code to ${destination}.`
   );
-  const [devPreview, setDevPreview] = useState(challenge.devOtpPreview || '');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,7 +37,6 @@ export default function OtpVerificationForm({
     try {
       const next = await onResend(challenge.challengeToken);
       setInfo(`A new 6-digit code was sent to ${next.phoneNumber || next.email || destination}.`);
-      setDevPreview(next.devOtpPreview || '');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -52,24 +50,6 @@ export default function OtpVerificationForm({
         <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
           <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
           <span>{info}</span>
-        </div>
-      )}
-
-      {devPreview && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-          <div>
-            <strong>Demo SMS OTP:</strong>{' '}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 text-sm font-bold tracking-wider">
-              {devPreview}
-            </code>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOtp(devPreview)}
-            className="rounded-lg bg-amber-200/80 px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-300"
-          >
-            Auto-fill
-          </button>
         </div>
       )}
 

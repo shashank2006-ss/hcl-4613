@@ -1,10 +1,12 @@
 package com.ecommerce.authservice.service;
 
 import com.ecommerce.authservice.entity.OtpPurpose;
+import com.ecommerce.authservice.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -16,21 +18,31 @@ public class EmailService {
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final String mailUsername;
+    private final String mailPassword;
 
     public EmailService(
             ObjectProvider<JavaMailSender> mailSenderProvider,
-            @Value("${spring.mail.username:}") String mailUsername) {
+            @Value("${spring.mail.username:}") String mailUsername,
+            @Value("${spring.mail.password:}") String mailPassword) {
         this.mailSenderProvider = mailSenderProvider;
         this.mailUsername = mailUsername;
+        this.mailPassword = mailPassword;
     }
 
     public boolean isSmtpConfigured() {
         return mailSenderProvider.getIfAvailable() != null
-                && mailUsername != null
-                && !mailUsername.isBlank();
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank();
     }
 
     public void sendOtpEmail(String toEmail, String otp, OtpPurpose purpose, long ttlMinutes) {
+        if (!isSmtpConfigured()) {
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Real email delivery is not configured yet. Set MAIL_USERNAME and MAIL_PASSWORD (Gmail App Password) in .env."
+            );
+        }
+
         String subject = switch (purpose) {
             case REGISTER -> "Verify Your MarketHub Email";
             case LOGIN, PHONE_LOGIN -> "Your MarketHub Login OTP";
@@ -53,21 +65,17 @@ public class EmailService {
                 This code expires in %d minutes. If you did not request this, you can safely ignore this email.
                 """.formatted(action, otp, ttlMinutes);
 
-        log.info("[OTP EMAIL] to={} purpose={} code={}", toEmail, purpose, otp);
-
-        if (!isSmtpConfigured()) {
-            return;
-        }
-
         try {
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailUsername);
+            message.setFrom(mailUsername.trim());
             message.setTo(toEmail);
             message.setSubject(subject);
             message.setText(body);
             mailSenderProvider.getIfAvailable().send(message);
+            log.info("OTP email sent via SMTP to {} purpose={}", toEmail, purpose);
         } catch (Exception ex) {
-            log.warn("SMTP delivery failed for {} (OTP logged above): {}", toEmail, ex.getMessage());
+            log.error("SMTP delivery failed for {}: {}", toEmail, ex.getMessage());
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Failed to send email: " + ex.getMessage());
         }
     }
 }
