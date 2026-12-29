@@ -46,6 +46,7 @@ public class TokenService {
                 jwtService.getAccessExpirationSeconds(),
                 user.getId(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 roles
         );
     }

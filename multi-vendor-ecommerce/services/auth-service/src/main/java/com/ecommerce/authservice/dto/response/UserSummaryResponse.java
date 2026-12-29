@@ -9,6 +9,7 @@ import java.util.List;
 public record UserSummaryResponse(
         Long id,
         String email,
+        String phoneNumber,
         UserStatus status,
         List<String> roles,
         Instant createdAt
@@ -22,6 +23,7 @@ public record UserSummaryResponse(
         return new UserSummaryResponse(
                 user.getId(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 user.getStatus(),
                 roleNames,
                 user.getCreatedAt()

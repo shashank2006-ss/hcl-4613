@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { userApi } from '../../api/userApi';
 import { engagementApi } from '../../api/engagementApi';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AccountPage() {
-  const [profile, setProfile] = useState({ firstName: '', lastName: '', phone: '' });
+  const { user } = useAuth();
+  const [profile, setProfile] = useState({ firstName: '', lastName: '', phone: user?.phoneNumber || '' });
   const [notifications, setNotifications] = useState([]);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');

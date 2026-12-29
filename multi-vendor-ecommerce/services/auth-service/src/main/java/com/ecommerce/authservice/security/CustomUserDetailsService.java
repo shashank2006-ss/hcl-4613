@@ -21,9 +21,12 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email.trim().toLowerCase())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        String trimmed = identifier.trim();
+        User user = (trimmed.contains("@")
+                ? userRepository.findByEmail(trimmed.toLowerCase())
+                : userRepository.findByPhoneNumber(PhoneNumberUtils.normalize(trimmed)))
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + identifier));
 
         List<SimpleGrantedAuthority> authorities = user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority(role.getName().name()))
@@ -32,7 +35,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         boolean enabled = user.getStatus() == UserStatus.ACTIVE;
 
         return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getEmail())
+                .username(user.getDisplayIdentifier())
                 .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")
                 .authorities(authorities)
                 .disabled(!enabled)

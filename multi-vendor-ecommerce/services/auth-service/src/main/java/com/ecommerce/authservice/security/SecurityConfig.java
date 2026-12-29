@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/phone/**",
                                 "/api/auth/login-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/resend-otp",

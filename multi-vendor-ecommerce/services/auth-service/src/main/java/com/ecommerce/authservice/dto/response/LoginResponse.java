@@ -5,6 +5,7 @@ public record LoginResponse(
         String purpose,
         String challengeToken,
         String email,
+        String phoneNumber,
         long otpExpiresInSeconds,
         String devOtpPreview,
         AuthResponse auth
@@ -15,10 +16,18 @@ public record LoginResponse(
             String email,
             long expiresInSeconds,
             String devOtpPreview) {
-        return new LoginResponse(true, purpose, challengeToken, email, expiresInSeconds, devOtpPreview, null);
+        return new LoginResponse(true, purpose, challengeToken, email, null, expiresInSeconds, devOtpPreview, null);
+    }
+
+    public static LoginResponse phoneOtpChallenge(
+            String challengeToken,
+            String phoneNumber,
+            long expiresInSeconds,
+            String devOtpPreview) {
+        return new LoginResponse(true, "PHONE_LOGIN", challengeToken, null, phoneNumber, expiresInSeconds, devOtpPreview, null);
     }
 
     public static LoginResponse authenticated(AuthResponse auth) {
-        return new LoginResponse(false, null, null, auth.email(), 0, null, auth);
+        return new LoginResponse(false, null, null, auth.email(), auth.phoneNumber(), 0, null, auth);
     }
 }

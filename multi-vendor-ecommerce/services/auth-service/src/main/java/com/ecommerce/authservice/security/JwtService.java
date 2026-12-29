@@ -39,8 +39,9 @@ public class JwtService {
                 .toList();
 
         return Jwts.builder()
-                .subject(user.getEmail())
+                .subject(user.getDisplayIdentifier())
                 .claim("userId", user.getId())
+                .claim("phoneNumber", user.getPhoneNumber())
                 .claim("roles", roles)
                 .issuedAt(now)
                 .expiration(expiry)

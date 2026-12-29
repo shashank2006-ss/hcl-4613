@@ -10,6 +10,7 @@ import com.ecommerce.authservice.repository.RefreshTokenRepository;
 import com.ecommerce.authservice.repository.RoleRepository;
 import com.ecommerce.authservice.repository.UserRepository;
 import com.ecommerce.authservice.security.CryptoUtils;
+import com.ecommerce.authservice.security.PhoneNumberUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -56,32 +57,32 @@ public class AuthService {
     @Transactional
     public LoginResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        User existing = userRepository.findByEmail(email).orElse(null);
+        String normalizedPhone = (request.phoneNumber() != null && !request.phoneNumber().isBlank())
+                ? PhoneNumberUtils.normalize(request.phoneNumber())
+                : null;
 
-        if (existing != null && existing.isEmailVerified()) {
+        if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Email is already registered. Please sign in.");
         }
-
-        User user = (existing != null) ? existing : new User();
-        if (existing == null) {
-            Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
-                    .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
-            user.setEmail(email);
-            user.setAuthProvider(AuthProvider.LOCAL);
-            user.setStatus(UserStatus.ACTIVE);
-            user.addRole(customerRole);
+        if (normalizedPhone != null && userRepository.existsByPhoneNumber(normalizedPhone)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Phone number is already linked to another account.");
         }
+
+        Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
+
+        User user = new User();
+        user.setEmail(email);
+        user.setPhoneNumber(normalizedPhone);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setAuthProvider(AuthProvider.LOCAL);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(true);
+        user.setPhoneVerified(false);
+        user.addRole(customerRole);
 
-        if (!otpEnabled) {
-            user.setEmailVerified(true);
-            User saved = userRepository.save(user);
-            return LoginResponse.authenticated(tokenService.issueTokens(saved));
-        }
-
-        user.setEmailVerified(false);
         User saved = userRepository.save(user);
-        return toChallengeResponse(otpService.issueChallenge(saved, OtpPurpose.REGISTER));
+        return LoginResponse.authenticated(tokenService.issueTokens(saved));
     }
 
     @Transactional
@@ -104,12 +105,56 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
 
-        // Standard big-site flow: require OTP once if email isn't verified yet; otherwise sign in directly.
-        if (otpEnabled && !user.isEmailVerified()) {
-            return toChallengeResponse(otpService.issueChallenge(user, OtpPurpose.REGISTER));
-        }
-
         return LoginResponse.authenticated(tokenService.issueTokens(user));
+    }
+
+    @Transactional
+    public LoginResponse sendPhoneLoginOtp(PhoneOtpSendRequest request) {
+        String normalizedPhone = PhoneNumberUtils.normalize(request.phoneNumber());
+        userRepository.findByPhoneNumber(normalizedPhone).ifPresent(existing -> {
+            if (existing.getStatus() != UserStatus.ACTIVE) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "User account is suspended");
+            }
+        });
+
+        OtpService.IssuedPhoneChallenge issued = otpService.issuePhoneChallenge(normalizedPhone);
+        return LoginResponse.phoneOtpChallenge(
+                issued.challengeToken(),
+                issued.phoneNumber(),
+                otpService.getOtpTtlSeconds(),
+                issued.devOtpPreview()
+        );
+    }
+
+    @Transactional
+    public AuthResponse verifyPhoneLoginOtp(PhoneOtpVerifyRequest request) {
+        String verifiedPhone = otpService.verifyPhoneChallenge(request.challengeToken(), request.otp());
+
+        User user = userRepository.findByPhoneNumber(verifiedPhone)
+                .map(existing -> {
+                    if (existing.getStatus() != UserStatus.ACTIVE) {
+                        throw new ApiException(HttpStatus.FORBIDDEN, "User account is suspended");
+                    }
+                    if (!existing.isPhoneVerified()) {
+                        existing.setPhoneVerified(true);
+                        return userRepository.save(existing);
+                    }
+                    return existing;
+                })
+                .orElseGet(() -> createPhoneUser(verifiedPhone));
+
+        return tokenService.issueTokens(user);
+    }
+
+    @Transactional
+    public LoginResponse resendPhoneLoginOtp(ResendOtpRequest request) {
+        OtpService.IssuedPhoneChallenge issued = otpService.resendPhoneChallenge(request.challengeToken());
+        return LoginResponse.phoneOtpChallenge(
+                issued.challengeToken(),
+                issued.phoneNumber(),
+                otpService.getOtpTtlSeconds(),
+                issued.devOtpPreview()
+        );
     }
 
     @Transactional
@@ -239,6 +284,19 @@ public class AuthService {
             refreshTokenRepository.revokeAllActiveTokensByUserId(userId, Instant.now());
         }
         return UserSummaryResponse.from(saved);
+    }
+
+    private User createPhoneUser(String phoneNumber) {
+        Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
+
+        User created = new User();
+        created.setPhoneNumber(phoneNumber);
+        created.setPhoneVerified(true);
+        created.setAuthProvider(AuthProvider.PHONE);
+        created.setStatus(UserStatus.ACTIVE);
+        created.addRole(customerRole);
+        return userRepository.save(created);
     }
 
     private LoginResponse toChallengeResponse(OtpService.IssuedChallenge issued) {

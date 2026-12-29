@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -20,9 +20,9 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-slate-50">
+        <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
           <Navbar />
-          <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/products/:id" element={<ProductDetailPage />} />
@@ -36,9 +36,20 @@ export default function App() {
               <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
               <Route path="/vendor/apply" element={<ProtectedRoute><VendorApplyPage /></ProtectedRoute>} />
               <Route path="/vendor" element={<ProtectedRoute requiredRole="ROLE_VENDOR"><VendorDashboardPage /></ProtectedRoute>} />
-             <Route path="/admin" element={<ProtectedRoute requiredRole="ROLE_ADMIN"><AdminDashboardPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute requiredRole="ROLE_ADMIN"><AdminDashboardPage /></ProtectedRoute>} />
             </Routes>
           </main>
+          <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+              <p className="font-medium text-slate-600">MarketHub • Everyday Multi-Vendor Marketplace</p>
+              <div className="flex gap-5">
+                <Link to="/" className="hover:text-indigo-600">Shop</Link>
+                <Link to="/vendor/apply" className="hover:text-indigo-600">Sell on MarketHub</Link>
+                <Link to="/orders" className="hover:text-indigo-600">Track Orders</Link>
+                <Link to="/account" className="hover:text-indigo-600">Account</Link>
+              </div>
+            </div>
+          </footer>
         </div>
       </BrowserRouter>
     </AuthProvider>

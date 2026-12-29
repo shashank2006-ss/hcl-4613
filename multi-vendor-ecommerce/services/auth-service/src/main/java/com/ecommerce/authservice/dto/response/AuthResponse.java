@@ -9,6 +9,7 @@ public record AuthResponse(
         long expiresInSeconds,
         Long userId,
         String email,
+        String phoneNumber,
         List<String> roles
 ) {
 }

@@ -71,22 +71,24 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const pendingVendorsCount = vendors.filter((v) => v.status === 'PENDING').length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-900">Admin Console</h1>
         <div className="flex flex-wrap gap-2">
           {[
-            ['vendors', 'Vendors'],
+            ['vendors', `Vendors (${vendors.length})`],
             ['catalog', 'Categories & Products'],
-            ['orders', 'Orders & Refunds'],
-            ['users', 'Users'],
+            ['orders', `Orders (${orders.length})`],
+            ['users', `Users (${users.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
               onClick={() => setTab(key)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${
-                tab === key ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700'
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                tab === key ? 'bg-indigo-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               {label}
@@ -95,8 +97,35 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {msg && <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
-      {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+      {/* Platform Overview Cards */}
+      <div className="grid gap-4 sm:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Vendors</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">
+            {vendors.length}
+            {pendingVendorsCount > 0 && (
+              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                {pendingVendorsCount} pending
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Active Products</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{products.length}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Total Orders</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{orders.length}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Registered Accounts</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{users.length}</p>
+        </div>
+      </div>
+
+      {msg && <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
+      {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
       {/* 1. VENDORS TAB */}
       {tab === 'vendors' && (
@@ -109,14 +138,14 @@ export default function AdminDashboardPage() {
                   <span className="ml-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold">{v.status}</span>
                 </p>
                 <p className="text-xs text-slate-500">
-                  {v.businessEmail} • Commission: {v.commissionRate}%
+                  {v.businessEmail} • {v.businessPhone} • Commission: {v.commissionRate}%
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {v.status !== 'APPROVED' && (
                   <button
                     onClick={() => runAction(() => adminApi.decideVendor(v.id, 'APPROVE', 'Approved by admin'), `Approved ${v.businessName}`)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                    className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
                   >
                     Approve
                   </button>
@@ -124,7 +153,7 @@ export default function AdminDashboardPage() {
                 {v.status === 'PENDING' && (
                   <button
                     onClick={() => runAction(() => adminApi.decideVendor(v.id, 'REJECT', 'Rejected by admin'), `Rejected ${v.businessName}`)}
-                    className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-600"
+                    className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
                   >
                     Reject
                   </button>
@@ -132,7 +161,7 @@ export default function AdminDashboardPage() {
                 {v.status === 'APPROVED' && (
                   <button
                     onClick={() => runAction(() => adminApi.decideVendor(v.id, 'SUSPEND', 'Suspended by admin'), `Suspended ${v.businessName}`)}
-                    className="rounded-lg border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-700"
+                    className="rounded-xl border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700"
                   >
                     Suspend
                   </button>
@@ -143,11 +172,11 @@ export default function AdminDashboardPage() {
                   placeholder="Comm %"
                   value={commissionDrafts[v.id] ?? ''}
                   onChange={(e) => setCommissionDrafts({ ...commissionDrafts, [v.id]: e.target.value })}
-                  className="w-20 rounded border border-slate-300 px-2 py-1 text-xs"
+                  className="w-20 rounded-xl border border-slate-300 px-2 py-1 text-xs"
                 />
                 <button
                   onClick={() => runAction(() => adminApi.updateCommission(v.id, commissionDrafts[v.id]), 'Commission updated!')}
-                  className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white"
+                  className="rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
                 >
                   Set %
                 </button>
@@ -161,9 +190,9 @@ export default function AdminDashboardPage() {
       {tab === 'catalog' && (
         <div className="space-y-6">
           <form onSubmit={handleCreateCategory} className="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-            <input required placeholder="Category Name" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
-            <input required placeholder="Slug (e.g. electronics)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
-            <button className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white">+ Add Category</button>
+            <input required placeholder="Category Name" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+            <input required placeholder="Slug (e.g. electronics)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+            <button className="rounded-xl bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white">+ Add Category</button>
           </form>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -188,18 +217,18 @@ export default function AdminDashboardPage() {
               <div key={p.id} className="flex items-center justify-between p-4 text-sm">
                 <div>
                   <p className="font-semibold text-slate-900">{p.name} ({p.status})</p>
-                  <p className="text-xs text-slate-500">SKU: {p.sku} • ₹{Number(p.price).toFixed(2)}</p>
+                  <p className="text-xs text-slate-500">SKU: {p.sku} • ₹{Number(p.price).toLocaleString('en-IN')}</p>
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => runAction(() => adminApi.moderateProduct(p.id, 'BLOCKED'), `Blocked ${p.name}`)}
-                    className="rounded border border-red-200 px-3 py-1 text-xs font-semibold text-red-600"
+                    className="rounded-xl border border-red-200 px-3 py-1 text-xs font-semibold text-red-600"
                   >
                     Block
                   </button>
                   <button
                     onClick={() => runAction(() => adminApi.moderateProduct(p.id, 'ACTIVE'), `Activated ${p.name}`)}
-                    className="rounded border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700"
+                    className="rounded-xl border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700"
                   >
                     Activate
                   </button>
@@ -217,12 +246,12 @@ export default function AdminDashboardPage() {
             <div key={o.parentOrderId} className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
               <div>
                 <p className="font-semibold text-slate-900">{o.orderNumber} — {o.status}</p>
-                <p className="text-xs text-slate-500">Customer #{o.customerId} • Total: ₹{Number(o.totalAmount).toFixed(2)}</p>
+                <p className="text-xs text-slate-500">Customer #{o.customerId} • Total: ₹{Number(o.totalAmount).toLocaleString('en-IN')}</p>
               </div>
               {['CONFIRMED', 'PROCESSING', 'REFUND_PENDING'].includes(o.status) && (
                 <button
                   onClick={() => handleRefundOrder(o.parentOrderId)}
-                  className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  className="rounded-xl border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
                 >
                   Issue Refund
                 </button>
@@ -235,29 +264,37 @@ export default function AdminDashboardPage() {
       {/* 4. USERS TAB */}
       {tab === 'users' && (
         <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
-          {users.map((u) => (
-            <div key={u.id} className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
-              <div>
-                <p className="font-semibold text-slate-900">{u.email}</p>
-                <p className="text-xs text-slate-500">Status: {u.status} • Roles: {u.roles.join(', ')}</p>
+          {users.map((u) => {
+            const label = u.email || u.phoneNumber || `User #${u.id}`;
+            return (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
+                <div>
+                  <p className="font-semibold text-slate-900">
+                    {label}
+                    {u.email && u.phoneNumber && (
+                      <span className="ml-2 text-xs font-normal text-slate-500">({u.phoneNumber})</span>
+                    )}
+                  </p>
+                  <p className="text-xs text-slate-500">Status: {u.status} • Roles: {u.roles.join(', ')}</p>
+                </div>
+                {u.status === 'ACTIVE' ? (
+                  <button
+                    onClick={() => runAction(() => adminApi.updateUserStatus(u.id, 'SUSPENDED'), `Suspended ${label}`)}
+                    className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
+                  >
+                    Suspend
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => runAction(() => adminApi.updateUserStatus(u.id, 'ACTIVE'), `Activated ${label}`)}
+                    className="rounded-xl border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700"
+                  >
+                    Activate
+                  </button>
+                )}
               </div>
-              {u.status === 'ACTIVE' ? (
-                <button
-                  onClick={() => runAction(() => adminApi.updateUserStatus(u.id, 'SUSPENDED'), `Suspended ${u.email}`)}
-                  className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-600"
-                >
-                  Suspend
-                </button>
-              ) : (
-                <button
-                  onClick={() => runAction(() => adminApi.updateUserStatus(u.id, 'ACTIVE'), `Activated ${u.email}`)}
-                  className="rounded-lg border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700"
-                >
-                  Activate
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

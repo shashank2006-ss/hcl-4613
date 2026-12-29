@@ -21,17 +21,14 @@ public class AuthController {
     private final AuthService authService;
     private final OAuthService oAuthService;
     private final String googleClientId;
-    private final String githubClientId;
 
     public AuthController(
             AuthService authService,
             OAuthService oAuthService,
-            @Value("${spring.security.oauth2.client.registration.google.client-id:}") String googleClientId,
-            @Value("${spring.security.oauth2.client.registration.github.client-id:}") String githubClientId) {
+            @Value("${spring.security.oauth2.client.registration.google.client-id:}") String googleClientId) {
         this.authService = authService;
         this.oAuthService = oAuthService;
         this.googleClientId = googleClientId;
-        this.githubClientId = githubClientId;
     }
 
     @PostMapping("/register")
@@ -42,6 +39,21 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/phone/send-otp")
+    public ResponseEntity<LoginResponse> sendPhoneOtp(@Valid @RequestBody PhoneOtpSendRequest request) {
+        return ResponseEntity.ok(authService.sendPhoneLoginOtp(request));
+    }
+
+    @PostMapping("/phone/verify-otp")
+    public ResponseEntity<AuthResponse> verifyPhoneOtp(@Valid @RequestBody PhoneOtpVerifyRequest request) {
+        return ResponseEntity.ok(authService.verifyPhoneLoginOtp(request));
+    }
+
+    @PostMapping("/phone/resend-otp")
+    public ResponseEntity<LoginResponse> resendPhoneOtp(@Valid @RequestBody ResendOtpRequest request) {
+        return ResponseEntity.ok(authService.resendPhoneLoginOtp(request));
     }
 
     @PostMapping("/login-otp")
@@ -84,8 +96,7 @@ public class AuthController {
     @GetMapping("/oauth2/providers")
     public ResponseEntity<Map<String, Boolean>> getConfiguredProviders() {
         return ResponseEntity.ok(Map.of(
-                "google", isConfigured(googleClientId, "replace-with-google-client-id"),
-                "github", isConfigured(githubClientId, "replace-with-github-client-id")
+                "google", isConfigured(googleClientId, "replace-with-google-client-id")
         ));
     }
 

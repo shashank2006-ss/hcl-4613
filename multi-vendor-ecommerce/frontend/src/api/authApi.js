@@ -4,25 +4,29 @@ export const authApi = {
   login: (credentials) =>
     apiRequest('/api/auth/login', { method: 'POST', body: credentials, auth: false }),
 
-  requestLoginOtp: (email) =>
-    apiRequest('/api/auth/login-otp', { method: 'POST', body: { email }, auth: false }),
+  sendPhoneOtp: (phoneNumber) =>
+    apiRequest('/api/auth/phone/send-otp', {
+      method: 'POST',
+      body: { phoneNumber },
+      auth: false,
+    }),
 
-  register: (payload) =>
-    apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
-
-  verifyOtp: (challengeToken, otp) =>
-    apiRequest('/api/auth/verify-otp', {
+  verifyPhoneOtp: (challengeToken, otp) =>
+    apiRequest('/api/auth/phone/verify-otp', {
       method: 'POST',
       body: { challengeToken, otp },
       auth: false,
     }),
 
-  resendOtp: (challengeToken) =>
-    apiRequest('/api/auth/resend-otp', {
+  resendPhoneOtp: (challengeToken) =>
+    apiRequest('/api/auth/phone/resend-otp', {
       method: 'POST',
       body: { challengeToken },
       auth: false,
     }),
+
+  register: (payload) =>
+    apiRequest('/api/auth/register', { method: 'POST', body: payload, auth: false }),
 
   forgotPassword: (email) =>
     apiRequest('/api/auth/forgot-password', {

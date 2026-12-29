@@ -13,6 +13,8 @@ export const vendorApi = {
     apiRequest(`/api/products/me?page=${page}&size=${size}`),
   createProduct: (payload) =>
     apiRequest('/api/products', { method: 'POST', body: payload }),
+  updateProduct: (id, payload) =>
+    apiRequest(`/api/products/${id}`, { method: 'PUT', body: payload }),
   deactivateProduct: (id) =>
     apiRequest(`/api/products/${id}`, { method: 'DELETE' }),
 

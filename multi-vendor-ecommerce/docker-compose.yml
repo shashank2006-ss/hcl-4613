@@ -75,12 +75,13 @@ services:
       AUTH_OTP_ENABLED: ${AUTH_OTP_ENABLED:-true}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       OAUTH2_FRONTEND_REDIRECT_URI: ${OAUTH2_FRONTEND_REDIRECT_URI:-http://localhost/oauth2/callback}
       OAUTH2_BACKEND_BASE_URL: ${PUBLIC_GATEWAY_URL:-http://localhost}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-replace-with-google-client-id}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-replace-with-google-client-secret}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-replace-with-github-client-id}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-replace-with-github-client-secret}
 
   user-service:
     build:

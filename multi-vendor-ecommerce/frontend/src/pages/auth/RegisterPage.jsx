@@ -1,28 +1,33 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Phone, UserPlus } from 'lucide-react';
 import OtpVerificationForm from '../../components/OtpVerificationForm';
 import SocialAuthButtons from '../../components/SocialAuthButtons';
 import { useAuth } from '../../context/AuthContext';
 
 export default function RegisterPage() {
-  const { register, verifyOtp, resendOtp } = useAuth();
+  const { register, sendPhoneOtp, verifyPhoneOtp, resendPhoneOtp } = useAuth();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const [mode, setMode] = useState('phone'); // 'phone' | 'email'
+  const [phoneForm, setPhoneForm] = useState({ firstName: '', lastName: '', phoneNumber: '' });
+  const [emailForm, setEmailForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phoneNumber: '',
+    password: '',
+  });
   const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const handlePhoneRegister = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const res = await register(form);
-      if (!res.otpRequired && res.auth) {
-        navigate('/', { replace: true });
-        return;
-      }
+      const res = await sendPhoneOtp(phoneForm.phoneNumber);
       setChallenge(res);
     } catch (err) {
       setError(err.message);
@@ -31,87 +36,195 @@ export default function RegisterPage() {
     }
   };
 
-  const handleVerify = async (challengeToken, otp) => {
-    await verifyOtp(challengeToken, otp);
+  const handleEmailRegister = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await register(emailForm);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyPhone = async (challengeToken, otp) => {
+    await verifyPhoneOtp(challengeToken, otp, {
+      firstName: phoneForm.firstName,
+      lastName: phoneForm.lastName,
+    });
     navigate('/', { replace: true });
   };
 
-  const handleResend = async (challengeToken) => {
-    const next = await resendOtp(challengeToken);
+  const handleResendPhone = async (challengeToken) => {
+    const next = await resendPhoneOtp(challengeToken);
     setChallenge(next);
     return next;
   };
 
   return (
-    <div className="mx-auto mt-10 max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-bold text-slate-900">
-        {challenge ? 'Verify Your Email' : 'Create your account'}
+    <div className="mx-auto mt-8 max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600">
+        <UserPlus className="h-4 w-4" />
+        <span>Join MarketHub</span>
+      </div>
+      <h1 className="mt-2 text-2xl font-bold text-slate-900">
+        {challenge ? 'Verify Your Mobile Number' : 'Create your account'}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         {challenge
-          ? 'Verify your email once with the 6-digit OTP to activate your account.'
-          : 'Shop across brands or apply to become a seller.'}
+          ? 'Enter the 6-digit SMS code to finish setting up your profile.'
+          : 'Shop trusted products or apply to sell on MarketHub.'}
       </p>
 
       {error && !challenge && (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {!challenge ? (
         <>
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">First Name</label>
-                <input
-                  required
-                  value={form.firstName}
-                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Last Name</label>
-                <input
-                  required
-                  value={form.lastName}
-                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Email</label>
-              <input
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="you@example.com"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Password (min 8 chars)</label>
-              <input
-                type="password"
-                minLength={8}
-                required
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="••••••••"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
+          <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
             <button
-              disabled={loading}
-              className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              type="button"
+              onClick={() => {
+                setMode('phone');
+                setError('');
+              }}
+              className={`rounded-lg py-2.5 transition ${
+                mode === 'phone' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              {loading ? 'Sending verification OTP...' : 'Continue & Verify Email'}
+              Mobile OTP
             </button>
-          </form>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('email');
+                setError('');
+              }}
+              className={`rounded-lg py-2.5 transition ${
+                mode === 'email' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Email &amp; Password
+            </button>
+          </div>
+
+          {mode === 'phone' ? (
+            <form onSubmit={handlePhoneRegister} className="mt-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">First Name</label>
+                  <input
+                    required
+                    value={phoneForm.firstName}
+                    onChange={(e) => setPhoneForm({ ...phoneForm, firstName: e.target.value })}
+                    placeholder="Rahul"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Last Name</label>
+                  <input
+                    required
+                    value={phoneForm.lastName}
+                    onChange={(e) => setPhoneForm({ ...phoneForm, lastName: e.target.value })}
+                    placeholder="Sharma"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Mobile Number</label>
+                <div className="relative mt-1 flex items-center">
+                  <span className="inline-flex items-center gap-1 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-600">
+                    <Phone className="h-3.5 w-3.5 text-indigo-600" />
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    value={phoneForm.phoneNumber}
+                    onChange={(e) => setPhoneForm({ ...phoneForm, phoneNumber: e.target.value })}
+                    placeholder="9876543210"
+                    className="w-full rounded-r-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                disabled={loading}
+                className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {loading ? 'Sending OTP...' : 'Continue with Phone OTP'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleEmailRegister} className="mt-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">First Name</label>
+                  <input
+                    required
+                    value={emailForm.firstName}
+                    onChange={(e) => setEmailForm({ ...emailForm, firstName: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Last Name</label>
+                  <input
+                    required
+                    value={emailForm.lastName}
+                    onChange={(e) => setEmailForm({ ...emailForm, lastName: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={emailForm.email}
+                  onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
+                  placeholder="you@example.com"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Mobile Number (optional)</label>
+                <input
+                  type="tel"
+                  value={emailForm.phoneNumber}
+                  onChange={(e) => setEmailForm({ ...emailForm, phoneNumber: e.target.value })}
+                  placeholder="9876543210"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Password (min 8 chars)</label>
+                <input
+                  type="password"
+                  minLength={8}
+                  required
+                  value={emailForm.password}
+                  onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
+                  placeholder="••••••••"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <button
+                disabled={loading}
+                className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {loading ? 'Creating Account...' : 'Create Account'}
+              </button>
+            </form>
+          )}
 
           <div className="mt-6">
             <SocialAuthButtons actionLabel="Sign up" onError={setError} />
@@ -121,9 +234,10 @@ export default function RegisterPage() {
         <OtpVerificationForm
           challenge={challenge}
           submitLabel="Verify & Create Account"
-          onVerify={handleVerify}
-          onResend={handleResend}
+          onVerify={handleVerifyPhone}
+          onResend={handleResendPhone}
           onBack={() => setChallenge(null)}
+          backLabel="Change mobile number"
         />
       )}
 

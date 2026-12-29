@@ -51,16 +51,17 @@ public class UserProfileService {
 
     @Transactional(readOnly = true)
     public List<AddressResponse> listMyAddresses(Long authUserId) {
-        UserProfile profile = getProfileOrThrow(authUserId);
-        return addressRepository.findByUserIdOrderByIsDefaultDescIdDesc(profile.getId())
-                .stream()
-                .map(AddressResponse::from)
-                .toList();
+        return profileRepository.findByAuthUserId(authUserId)
+                .map(profile -> addressRepository.findByUserIdOrderByIsDefaultDescIdDesc(profile.getId())
+                        .stream()
+                        .map(AddressResponse::from)
+                        .toList())
+                .orElseGet(List::of);
     }
 
     @Transactional
     public AddressResponse createAddress(Long authUserId, AddressRequest request) {
-        UserProfile profile = getProfileOrThrow(authUserId);
+        UserProfile profile = getOrCreateDefaultProfile(authUserId);
 
         List<Address> existing = addressRepository.findByUserIdOrderByIsDefaultDescIdDesc(profile.getId());
         boolean makeDefault = request.isDefault() || existing.isEmpty();
@@ -111,6 +112,17 @@ public class UserProfileService {
                         HttpStatus.NOT_FOUND,
                         "User profile not found. Please save your profile via PUT /api/users/me first."
                 ));
+    }
+
+    private UserProfile getOrCreateDefaultProfile(Long authUserId) {
+        return profileRepository.findByAuthUserId(authUserId)
+                .orElseGet(() -> {
+                    UserProfile created = new UserProfile();
+                    created.setAuthUserId(authUserId);
+                    created.setFirstName("Shopper");
+                    created.setLastName("");
+                    return profileRepository.save(created);
+                });
     }
 
     private void applyAddressFields(Address address, AddressRequest request, boolean isDefault) {

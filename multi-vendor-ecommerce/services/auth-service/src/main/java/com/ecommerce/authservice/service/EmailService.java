@@ -33,13 +33,13 @@ public class EmailService {
     public void sendOtpEmail(String toEmail, String otp, OtpPurpose purpose, long ttlMinutes) {
         String subject = switch (purpose) {
             case REGISTER -> "Verify Your MarketHub Email";
-            case LOGIN -> "Your MarketHub Login OTP";
+            case LOGIN, PHONE_LOGIN -> "Your MarketHub Login OTP";
             case PASSWORD_RESET -> "Your MarketHub Password Reset Code";
         };
 
         String action = switch (purpose) {
             case REGISTER -> "verify your email and activate your account";
-            case LOGIN -> "sign in to your account";
+            case LOGIN, PHONE_LOGIN -> "sign in to your account";
             case PASSWORD_RESET -> "reset your password";
         };
 
