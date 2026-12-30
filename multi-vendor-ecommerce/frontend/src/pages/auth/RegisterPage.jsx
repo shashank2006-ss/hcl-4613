@@ -6,7 +6,7 @@ import SocialAuthButtons from '../../components/SocialAuthButtons';
 import { useAuth } from '../../context/AuthContext';
 
 export default function RegisterPage() {
-  const { register, sendPhoneOtp, verifyPhoneOtp, resendPhoneOtp } = useAuth();
+  const { register, verifyOtp, resendOtp, sendPhoneOtp, verifyPhoneOtp, resendPhoneOtp } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('email'); // 'email' | 'phone'
@@ -21,6 +21,8 @@ export default function RegisterPage() {
   const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const isPhoneChallenge = challenge?.purpose === 'PHONE_LOGIN';
 
   const handlePhoneRegister = async (e) => {
     e.preventDefault();
@@ -41,8 +43,12 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      await register(emailForm);
-      navigate('/', { replace: true });
+      const res = await register(emailForm);
+      if (!res.otpRequired && res.auth) {
+        navigate('/', { replace: true });
+        return;
+      }
+      setChallenge(res);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,16 +56,26 @@ export default function RegisterPage() {
     }
   };
 
-  const handleVerifyPhone = async (challengeToken, otp) => {
-    await verifyPhoneOtp(challengeToken, otp, {
-      firstName: phoneForm.firstName,
-      lastName: phoneForm.lastName,
-    });
+  const handleVerify = async (challengeToken, otp) => {
+    if (isPhoneChallenge) {
+      await verifyPhoneOtp(challengeToken, otp, {
+        firstName: phoneForm.firstName,
+        lastName: phoneForm.lastName,
+      });
+    } else {
+      await verifyOtp(challengeToken, otp, {
+        firstName: emailForm.firstName,
+        lastName: emailForm.lastName,
+        phone: emailForm.phoneNumber,
+      });
+    }
     navigate('/', { replace: true });
   };
 
-  const handleResendPhone = async (challengeToken) => {
-    const next = await resendPhoneOtp(challengeToken);
+  const handleResend = async (challengeToken) => {
+    const next = isPhoneChallenge
+      ? await resendPhoneOtp(challengeToken)
+      : await resendOtp(challengeToken);
     setChallenge(next);
     return next;
   };
@@ -71,11 +87,17 @@ export default function RegisterPage() {
         <span>Join MarketHub</span>
       </div>
       <h1 className="mt-2 text-2xl font-bold text-slate-900">
-        {challenge ? 'Verify Your Mobile Number' : 'Create your account'}
+        {challenge
+          ? isPhoneChallenge
+            ? 'Verify Your Mobile Number'
+            : 'Verify Your Email'
+          : 'Create your account'}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         {challenge
-          ? 'Enter the 6-digit SMS code to finish setting up your profile.'
+          ? isPhoneChallenge
+            ? 'Enter the 6-digit SMS code to finish setting up your profile.'
+            : 'Enter the 6-digit OTP sent to your Gmail / email inbox to activate your account.'
           : 'Shop trusted products or apply to sell on MarketHub.'}
       </p>
 
@@ -191,7 +213,7 @@ export default function RegisterPage() {
                   required
                   value={emailForm.email}
                   onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
-                  placeholder="you@example.com"
+                  placeholder="you@gmail.com"
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
@@ -221,7 +243,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
               >
-                {loading ? 'Creating Account...' : 'Create Account'}
+                {loading ? 'Sending Verification OTP...' : 'Continue & Verify Email'}
               </button>
             </form>
           )}
@@ -234,10 +256,10 @@ export default function RegisterPage() {
         <OtpVerificationForm
           challenge={challenge}
           submitLabel="Verify & Create Account"
-          onVerify={handleVerifyPhone}
-          onResend={handleResendPhone}
+          onVerify={handleVerify}
+          onResend={handleResend}
           onBack={() => setChallenge(null)}
-          backLabel="Change mobile number"
+          backLabel={isPhoneChallenge ? 'Change mobile number' : 'Change email details'}
         />
       )}
 

@@ -4,6 +4,23 @@ export const authApi = {
   login: (credentials) =>
     apiRequest('/api/auth/login', { method: 'POST', body: credentials, auth: false }),
 
+  requestLoginOtp: (email) =>
+    apiRequest('/api/auth/login-otp', { method: 'POST', body: { email }, auth: false }),
+
+  verifyOtp: (challengeToken, otp) =>
+    apiRequest('/api/auth/verify-otp', {
+      method: 'POST',
+      body: { challengeToken, otp },
+      auth: false,
+    }),
+
+  resendOtp: (challengeToken) =>
+    apiRequest('/api/auth/resend-otp', {
+      method: 'POST',
+      body: { challengeToken },
+      auth: false,
+    }),
+
   sendPhoneOtp: (phoneNumber) =>
     apiRequest('/api/auth/phone/send-otp', {
       method: 'POST',

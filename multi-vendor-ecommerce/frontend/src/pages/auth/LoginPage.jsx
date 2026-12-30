@@ -6,17 +6,27 @@ import SocialAuthButtons from '../../components/SocialAuthButtons';
 import { useAuth } from '../../context/AuthContext';
 
 export default function LoginPage() {
-  const { login, sendPhoneOtp, verifyPhoneOtp, resendPhoneOtp } = useAuth();
+  const {
+    login,
+    requestLoginOtp,
+    verifyOtp,
+    resendOtp,
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    resendPhoneOtp,
+  } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [mode, setMode] = useState('password'); // 'password' | 'phone'
+  const [mode, setMode] = useState('password'); // 'password' | 'emailOtp' | 'phone'
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const isPhoneChallenge = challenge?.purpose === 'PHONE_LOGIN';
 
   const redirectAfterLogin = (data) => {
     const roles = data.roles || [];
@@ -37,6 +47,38 @@ export default function LoginPage() {
     }
   };
 
+  const handlePasswordLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await login(email, password);
+      if (!res.otpRequired && res.auth) {
+        redirectAfterLogin(res.auth);
+        return;
+      }
+      setChallenge(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendEmailOtp = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await requestLoginOtp(email);
+      setChallenge(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendPhoneOtp = async (e) => {
     e.preventDefault();
     setError('');
@@ -51,29 +93,17 @@ export default function LoginPage() {
     }
   };
 
-  const handlePasswordLogin = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const res = await login(email, password);
-      if (res.auth) {
-        redirectAfterLogin(res.auth);
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyPhoneOtp = async (challengeToken, otp) => {
-    const authData = await verifyPhoneOtp(challengeToken, otp);
+  const handleVerifyOtp = async (challengeToken, otp) => {
+    const authData = isPhoneChallenge
+      ? await verifyPhoneOtp(challengeToken, otp)
+      : await verifyOtp(challengeToken, otp);
     redirectAfterLogin(authData);
   };
 
-  const handleResendPhoneOtp = async (challengeToken) => {
-    const next = await resendPhoneOtp(challengeToken);
+  const handleResendOtp = async (challengeToken) => {
+    const next = isPhoneChallenge
+      ? await resendPhoneOtp(challengeToken)
+      : await resendOtp(challengeToken);
     setChallenge(next);
     return next;
   };
@@ -85,12 +115,20 @@ export default function LoginPage() {
         <span>Fast &amp; Secure Sign In</span>
       </div>
       <h1 className="mt-2 text-2xl font-bold text-slate-900">
-        {challenge ? 'Verify Your Mobile Number' : 'Welcome to MarketHub'}
+        {challenge
+          ? isPhoneChallenge
+            ? 'Verify Your Mobile Number'
+            : challenge.purpose === 'REGISTER'
+              ? 'Verify Your Email'
+              : 'Enter Email Login OTP'
+          : 'Welcome to MarketHub'}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         {challenge
-          ? 'Enter the 6-digit OTP sent to your phone to continue.'
-          : 'Sign in with your mobile number in seconds, or use email & password.'}
+          ? isPhoneChallenge
+            ? 'Enter the 6-digit OTP sent to your phone to continue.'
+            : 'Enter the 6-digit OTP sent to your email inbox.'
+          : 'Sign in with password, Email OTP, Phone OTP, or Google.'}
       </p>
 
       {error && !challenge && (
@@ -101,7 +139,7 @@ export default function LoginPage() {
 
       {!challenge ? (
         <>
-          <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <div className="mt-5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -112,7 +150,19 @@ export default function LoginPage() {
                 mode === 'password' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Email &amp; Password
+              Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('emailOtp');
+                setError('');
+              }}
+              className={`rounded-lg py-2.5 transition ${
+                mode === 'emailOtp' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Email OTP
             </button>
             <button
               type="button"
@@ -128,36 +178,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          {mode === 'phone' ? (
-            <form onSubmit={handleSendPhoneOtp} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Mobile Number</label>
-                <div className="relative mt-1 flex items-center">
-                  <span className="inline-flex items-center gap-1 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-600">
-                    <Phone className="h-3.5 w-3.5 text-indigo-600" />
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    required
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="9876543210"
-                    className="w-full rounded-r-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <p className="mt-1.5 text-xs text-slate-500">
-                  New to MarketHub? Entering a new number automatically creates your shopper account.
-                </p>
-              </div>
-              <button
-                disabled={loading}
-                className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-              >
-                {loading ? 'Sending OTP...' : 'Send 6-Digit OTP'}
-              </button>
-            </form>
-          ) : (
+          {mode === 'password' && (
             <form onSubmit={handlePasswordLogin} className="mt-5 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700">Email</label>
@@ -201,6 +222,62 @@ export default function LoginPage() {
             </form>
           )}
 
+          {mode === 'emailOtp' && (
+            <form onSubmit={handleSendEmailOtp} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Registered Email</label>
+                <div className="relative mt-1">
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                disabled={loading}
+                className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {loading ? 'Sending Email OTP...' : 'Send 6-Digit Email OTP'}
+              </button>
+            </form>
+          )}
+
+          {mode === 'phone' && (
+            <form onSubmit={handleSendPhoneOtp} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700">Mobile Number</label>
+                <div className="relative mt-1 flex items-center">
+                  <span className="inline-flex items-center gap-1 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-600">
+                    <Phone className="h-3.5 w-3.5 text-indigo-600" />
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="9876543210"
+                    className="w-full rounded-r-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  New to MarketHub? Entering a new number automatically creates your shopper account.
+                </p>
+              </div>
+              <button
+                disabled={loading}
+                className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {loading ? 'Sending OTP...' : 'Send 6-Digit OTP'}
+              </button>
+            </form>
+          )}
+
           <div className="mt-6">
             <SocialAuthButtons actionLabel="Continue" onError={setError} />
           </div>
@@ -209,10 +286,10 @@ export default function LoginPage() {
         <OtpVerificationForm
           challenge={challenge}
           submitLabel="Verify & Sign In"
-          onVerify={handleVerifyPhoneOtp}
-          onResend={handleResendPhoneOtp}
+          onVerify={handleVerifyOtp}
+          onResend={handleResendOtp}
           onBack={() => setChallenge(null)}
-          backLabel="Change mobile number"
+          backLabel={isPhoneChallenge ? 'Change mobile number' : 'Change login method'}
         />
       )}
 

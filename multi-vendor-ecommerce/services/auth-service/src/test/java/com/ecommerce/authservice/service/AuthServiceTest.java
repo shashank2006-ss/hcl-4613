@@ -3,6 +3,7 @@ package com.ecommerce.authservice.service;
 import com.ecommerce.authservice.dto.request.PhoneOtpSendRequest;
 import com.ecommerce.authservice.dto.request.PhoneOtpVerifyRequest;
 import com.ecommerce.authservice.dto.request.RegisterRequest;
+import com.ecommerce.authservice.dto.request.VerifyOtpRequest;
 import com.ecommerce.authservice.dto.response.AuthResponse;
 import com.ecommerce.authservice.dto.response.LoginResponse;
 import com.ecommerce.authservice.entity.*;
@@ -54,35 +55,51 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerAuthenticatesImmediatelyWithoutEmailOtp() {
+    void registerSendsEmailVerificationOtpOnFirstSignupThenVerifyIssuesTokens() {
         RegisterRequest req = new RegisterRequest("Asha", "Verma", "Asha@Example.com", "9876543210", "StrongPass@123");
-        when(userRepository.existsByEmail("asha@example.com")).thenReturn(false);
-        when(userRepository.existsByPhoneNumber("+919876543210")).thenReturn(false);
+        when(userRepository.findByEmail("asha@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByPhoneNumber("+919876543210")).thenReturn(Optional.empty());
         Role role = new Role(RoleName.ROLE_CUSTOMER);
         when(roleRepository.findByName(RoleName.ROLE_CUSTOMER)).thenReturn(Optional.of(role));
         when(passwordEncoder.encode("StrongPass@123")).thenReturn("hashed");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
-            u.setId(42L);
+            if (u.getId() == null) {
+                u.setId(42L);
+            }
             return u;
         });
-        when(tokenService.issueTokens(any(User.class))).thenReturn(
-                new AuthResponse("acc", "ref", "Bearer", 900, 42L, "asha@example.com", "+919876543210", List.of("ROLE_CUSTOMER"))
-        );
+        when(otpService.issueChallenge(any(User.class), eq(OtpPurpose.REGISTER)))
+                .thenReturn(new OtpService.IssuedChallenge("email-chal-1", OtpPurpose.REGISTER, "asha@example.com", null));
+        when(otpService.getOtpTtlSeconds()).thenReturn(300L);
 
         LoginResponse res = authService.register(req);
 
-        assertFalse(res.otpRequired());
-        assertNotNull(res.auth());
-        assertEquals("asha@example.com", res.auth().email());
-        assertEquals("+919876543210", res.auth().phoneNumber());
+        assertTrue(res.otpRequired());
+        assertEquals("REGISTER", res.purpose());
+        assertEquals("asha@example.com", res.email());
+
+        User savedUnverified = new User();
+        savedUnverified.setId(42L);
+        savedUnverified.setEmail("asha@example.com");
+        savedUnverified.setEmailVerified(false);
+        savedUnverified.setStatus(UserStatus.ACTIVE);
+        when(otpService.verifyChallenge("email-chal-1", "654321"))
+                .thenReturn(new OtpService.VerifiedChallenge(savedUnverified, OtpPurpose.REGISTER));
+        when(tokenService.issueTokens(savedUnverified)).thenReturn(
+                new AuthResponse("acc", "ref", "Bearer", 900, 42L, "asha@example.com", "+919876543210", List.of("ROLE_CUSTOMER"))
+        );
+
+        AuthResponse auth = authService.verifyOtp(new VerifyOtpRequest("email-chal-1", "654321"));
+        assertTrue(savedUnverified.isEmailVerified());
+        assertEquals(42L, auth.userId());
     }
 
     @Test
     void sendAndVerifyPhoneOtpCreatesCustomerOnFirstLogin() {
         when(userRepository.findByPhoneNumber("+919876543210")).thenReturn(Optional.empty());
         when(otpService.issuePhoneChallenge("+919876543210"))
-                .thenReturn(new OtpService.IssuedPhoneChallenge("tok-1", "+919876543210", "123456"));
+                .thenReturn(new OtpService.IssuedPhoneChallenge("tok-1", "+919876543210", null));
         when(otpService.getOtpTtlSeconds()).thenReturn(300L);
 
         LoginResponse challenge = authService.sendPhoneLoginOtp(new PhoneOtpSendRequest("9876543210"));

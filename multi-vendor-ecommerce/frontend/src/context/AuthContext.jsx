@@ -47,6 +47,19 @@ export function AuthProvider({ children }) {
     return res;
   };
 
+  const requestLoginOtp = (email) => authApi.requestLoginOtp(email);
+
+  const verifyOtp = async (challengeToken, otp, profileHint) => {
+    const data = await authApi.verifyOtp(challengeToken, otp);
+    applySession(data);
+    if (profileHint) {
+      await syncInitialProfile({ ...profileHint, phone: profileHint.phone || data.phoneNumber });
+    }
+    return data;
+  };
+
+  const resendOtp = (challengeToken) => authApi.resendOtp(challengeToken);
+
   const sendPhoneOtp = (phoneNumber) => authApi.sendPhoneOtp(phoneNumber);
 
   const verifyPhoneOtp = async (challengeToken, otp, profileHint) => {
@@ -118,6 +131,9 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(auth?.accessToken),
         hasRole,
         login,
+        requestLoginOtp,
+        verifyOtp,
+        resendOtp,
         sendPhoneOtp,
         verifyPhoneOtp,
         resendPhoneOtp,

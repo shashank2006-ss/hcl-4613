@@ -62,28 +62,41 @@ public class AuthService {
                 ? PhoneNumberUtils.normalize(request.phoneNumber())
                 : null;
 
-        if (userRepository.existsByEmail(email)) {
+        User existing = userRepository.findByEmail(email).orElse(null);
+        if (existing != null && existing.isEmailVerified()) {
             throw new ApiException(HttpStatus.CONFLICT, "Email is already registered. Please sign in.");
         }
-        if (normalizedPhone != null && userRepository.existsByPhoneNumber(normalizedPhone)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Phone number is already linked to another account.");
+        if (normalizedPhone != null) {
+            userRepository.findByPhoneNumber(normalizedPhone)
+                    .filter(other -> existing == null || !other.getId().equals(existing.getId()))
+                    .ifPresent(other -> {
+                        throw new ApiException(HttpStatus.CONFLICT, "Phone number is already linked to another account.");
+                    });
         }
 
-        Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
-
-        User user = new User();
-        user.setEmail(email);
-        user.setPhoneNumber(normalizedPhone);
+        User user = (existing != null) ? existing : new User();
+        if (existing == null) {
+            Role customerRole = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
+                    .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Default role missing"));
+            user.setEmail(email);
+            user.setAuthProvider(AuthProvider.LOCAL);
+            user.setStatus(UserStatus.ACTIVE);
+            user.addRole(customerRole);
+        }
+        if (normalizedPhone != null) {
+            user.setPhoneNumber(normalizedPhone);
+        }
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setAuthProvider(AuthProvider.LOCAL);
-        user.setStatus(UserStatus.ACTIVE);
-        user.setEmailVerified(true);
-        user.setPhoneVerified(false);
-        user.addRole(customerRole);
 
+        if (!otpEnabled) {
+            user.setEmailVerified(true);
+            User saved = userRepository.save(user);
+            return LoginResponse.authenticated(tokenService.issueTokens(saved));
+        }
+
+        user.setEmailVerified(false);
         User saved = userRepository.save(user);
-        return LoginResponse.authenticated(tokenService.issueTokens(saved));
+        return toChallengeResponse(otpService.issueChallenge(saved, OtpPurpose.REGISTER));
     }
 
     @Transactional
@@ -105,6 +118,10 @@ public class AuthService {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+
+        if (otpEnabled && !user.isEmailVerified()) {
+            return toChallengeResponse(otpService.issueChallenge(user, OtpPurpose.REGISTER));
+        }
 
         return LoginResponse.authenticated(tokenService.issueTokens(user));
     }
