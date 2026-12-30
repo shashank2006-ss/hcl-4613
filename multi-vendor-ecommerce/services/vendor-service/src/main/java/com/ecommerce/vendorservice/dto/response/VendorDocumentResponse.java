@@ -10,6 +10,8 @@ public record VendorDocumentResponse(
         String documentType,
         String fileUrl,
         DocumentReviewStatus reviewStatus,
+        String reviewRemarks,
+        Instant reviewedAt,
         Instant uploadedAt
 ) {
     public static VendorDocumentResponse from(VendorDocument doc) {
@@ -18,6 +20,8 @@ public record VendorDocumentResponse(
                 doc.getDocumentType(),
                 doc.getFileUrl(),
                 doc.getReviewStatus(),
+                doc.getReviewRemarks(),
+                doc.getReviewedAt(),
                 doc.getUploadedAt()
         );
     }

@@ -1,7 +1,9 @@
 package com.ecommerce.vendorservice.controller;
 
 import com.ecommerce.vendorservice.dto.request.CommissionUpdateRequest;
+import com.ecommerce.vendorservice.dto.request.DocumentReviewRequest;
 import com.ecommerce.vendorservice.dto.request.VendorDecisionRequest;
+import com.ecommerce.vendorservice.dto.response.VendorDocumentResponse;
 import com.ecommerce.vendorservice.dto.response.VendorProfileResponse;
 import com.ecommerce.vendorservice.entity.VendorStatus;
 import com.ecommerce.vendorservice.exception.ApiException;
@@ -52,6 +54,16 @@ public class AdminVendorController {
             @Valid @RequestBody CommissionUpdateRequest request) {
         requireAdmin(rolesHeader);
         return ResponseEntity.ok(vendorService.updateCommission(id, request.commissionRate()));
+    }
+
+    @PatchMapping("/{vendorId}/documents/{documentId}/review")
+    public ResponseEntity<VendorDocumentResponse> reviewDocument(
+            @RequestHeader("X-User-Roles") String rolesHeader,
+            @PathVariable Long vendorId,
+            @PathVariable Long documentId,
+            @Valid @RequestBody DocumentReviewRequest request) {
+        requireAdmin(rolesHeader);
+        return ResponseEntity.ok(vendorService.reviewDocument(vendorId, documentId, request));
     }
 
     private void requireAdmin(String rolesHeader) {

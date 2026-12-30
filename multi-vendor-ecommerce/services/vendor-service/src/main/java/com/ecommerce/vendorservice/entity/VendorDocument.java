@@ -22,8 +22,14 @@ public class VendorDocument {
     private String fileUrl;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "review_status", nullable = false, length = 20)
+    @Column(name = "review_status", nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private DocumentReviewStatus reviewStatus = DocumentReviewStatus.PENDING;
+
+    @Column(name = "review_remarks", length = 300)
+    private String reviewRemarks;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
 
     @Column(name = "uploaded_at", nullable = false, updatable = false)
     private Instant uploadedAt;
@@ -81,7 +87,27 @@ public class VendorDocument {
         this.reviewStatus = reviewStatus;
     }
 
+    public String getReviewRemarks() {
+        return reviewRemarks;
+    }
+
+    public void setReviewRemarks(String reviewRemarks) {
+        this.reviewRemarks = reviewRemarks;
+    }
+
+    public Instant getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(Instant reviewedAt) {
+        this.reviewedAt = reviewedAt;
+    }
+
     public Instant getUploadedAt() {
         return uploadedAt;
+    }
+
+    public void setUploadedAt(Instant uploadedAt) {
+        this.uploadedAt = uploadedAt;
     }
 }

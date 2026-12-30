@@ -110,6 +110,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+    volumes:
+      - ./services/vendor-service/uploads/vendor-docs:/app/uploads/vendor-docs
     environment: *common-service-env
 
   product-service:

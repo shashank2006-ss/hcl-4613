@@ -9,6 +9,11 @@ export const adminApi = {
       method: 'PATCH',
       body: { decision, remarks },
     }),
+  reviewVendorDocument: (vendorId, documentId, status, remarks = '') =>
+    apiRequest(`/api/admin/vendors/${vendorId}/documents/${documentId}/review`, {
+      method: 'PATCH',
+      body: { status, remarks },
+    }),
   updateCommission: (vendorId, commissionRate) =>
     apiRequest(`/api/admin/vendors/${vendorId}/commission`, {
       method: 'PATCH',

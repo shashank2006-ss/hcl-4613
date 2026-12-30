@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { CheckCircle2, Eye, XCircle } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { catalogApi } from '../../api/catalogApi';
+import { vendorApi } from '../../api/vendorApi';
 
 export default function AdminDashboardPage() {
   const [tab, setTab] = useState('vendors');
@@ -129,58 +131,120 @@ export default function AdminDashboardPage() {
 
       {/* 1. VENDORS TAB */}
       {tab === 'vendors' && (
-        <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+        <div className="space-y-4">
           {vendors.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
-              <div>
-                <p className="font-semibold text-slate-900">
-                  {v.businessName}{' '}
-                  <span className="ml-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold">{v.status}</span>
-                </p>
-                <p className="text-xs text-slate-500">
-                  {v.businessEmail} • {v.businessPhone} • Commission: {v.commissionRate}%
-                </p>
+            <div key={v.id} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-xs">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-base font-bold text-slate-900">
+                    {v.businessName}{' '}
+                    <span className="ml-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold">{v.status}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {v.businessEmail} • {v.businessPhone} • Commission: {v.commissionRate}%
+                  </p>
+                  {v.panNumber && (
+                    <div className="mt-2 grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
+                      <p><strong>Type:</strong> {v.businessType} • <strong>PAN:</strong> {v.panNumber}</p>
+                      <p><strong>GST:</strong> {v.gstExempt ? 'Exempt Declared' : (v.gstin || '—')}</p>
+                      <p><strong>Bank:</strong> {v.bankAccountHolderName} • A/C {v.bankAccountNumber} • IFSC {v.bankIfscCode}</p>
+                      <p><strong>Signatory:</strong> {v.signatoryName} ({v.governmentIdType}: {v.governmentIdNumber})</p>
+                      <p className="sm:col-span-2"><strong>Registered Address:</strong> {v.registeredAddress}</p>
+                      <p className="sm:col-span-2"><strong>Pickup Address:</strong> {v.pickupAddress}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {v.status !== 'APPROVED' && (
+                    <button
+                      onClick={() => runAction(() => adminApi.decideVendor(v.id, 'APPROVE', 'KYC verified and approved by admin'), `Approved ${v.businessName}`)}
+                      className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      Approve
+                    </button>
+                  )}
+                  {v.status === 'PENDING' && (
+                    <button
+                      onClick={() => runAction(() => adminApi.decideVendor(v.id, 'REJECT', 'KYC details or documents incomplete'), `Rejected ${v.businessName}`)}
+                      className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
+                    >
+                      Reject
+                    </button>
+                  )}
+                  {v.status === 'APPROVED' && (
+                    <button
+                      onClick={() => runAction(() => adminApi.decideVendor(v.id, 'SUSPEND', 'Suspended by admin'), `Suspended ${v.businessName}`)}
+                      className="rounded-xl border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700"
+                    >
+                      Suspend
+                    </button>
+                  )}
+                  <input
+                    type="number"
+                    step="0.5"
+                    placeholder="Comm %"
+                    value={commissionDrafts[v.id] ?? ''}
+                    onChange={(e) => setCommissionDrafts({ ...commissionDrafts, [v.id]: e.target.value })}
+                    className="w-20 rounded-xl border border-slate-300 px-2 py-1 text-xs"
+                  />
+                  <button
+                    onClick={() => runAction(() => adminApi.updateCommission(v.id, commissionDrafts[v.id]), 'Commission updated!')}
+                    className="rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Set %
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {v.status !== 'APPROVED' && (
-                  <button
-                    onClick={() => runAction(() => adminApi.decideVendor(v.id, 'APPROVE', 'Approved by admin'), `Approved ${v.businessName}`)}
-                    className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
-                  >
-                    Approve
-                  </button>
-                )}
-                {v.status === 'PENDING' && (
-                  <button
-                    onClick={() => runAction(() => adminApi.decideVendor(v.id, 'REJECT', 'Rejected by admin'), `Rejected ${v.businessName}`)}
-                    className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
-                  >
-                    Reject
-                  </button>
-                )}
-                {v.status === 'APPROVED' && (
-                  <button
-                    onClick={() => runAction(() => adminApi.decideVendor(v.id, 'SUSPEND', 'Suspended by admin'), `Suspended ${v.businessName}`)}
-                    className="rounded-xl border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700"
-                  >
-                    Suspend
-                  </button>
-                )}
-                <input
-                  type="number"
-                  step="0.5"
-                  placeholder="Comm %"
-                  value={commissionDrafts[v.id] ?? ''}
-                  onChange={(e) => setCommissionDrafts({ ...commissionDrafts, [v.id]: e.target.value })}
-                  className="w-20 rounded-xl border border-slate-300 px-2 py-1 text-xs"
-                />
-                <button
-                  onClick={() => runAction(() => adminApi.updateCommission(v.id, commissionDrafts[v.id]), 'Commission updated!')}
-                  className="rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
-                >
-                  Set %
-                </button>
-              </div>
+
+              {v.status === 'PENDING' && v.missingRequiredDocuments?.length > 0 && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <strong>Missing Mandatory KYC Docs:</strong> {v.missingRequiredDocuments.join(', ')}
+                </div>
+              )}
+
+              {v.documents?.length > 0 && (
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded KYC Documents</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {v.documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                        <div>
+                          <p className="font-semibold text-slate-900">{doc.documentType}</p>
+                          <p className="text-[11px] text-slate-500">Status: <strong>{doc.reviewStatus}</strong></p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => vendorApi.openProtectedDocument(doc.fileUrl).catch((e) => setError(e.message))}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            <Eye className="h-3 w-3" /> View
+                          </button>
+                          {doc.reviewStatus !== 'VERIFIED' && (
+                            <button
+                              type="button"
+                              onClick={() => runAction(() => adminApi.reviewVendorDocument(v.id, doc.id, 'VERIFIED', 'Document verified'), `Verified ${doc.documentType}`)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 font-semibold text-white"
+                            >
+                              <CheckCircle2 className="h-3 w-3" /> Verify
+                            </button>
+                          )}
+                          {doc.reviewStatus !== 'REJECTED' && (
+                            <button
+                              type="button"
+                              onClick={() => runAction(() => adminApi.reviewVendorDocument(v.id, doc.id, 'REJECTED', 'Document unclear or mismatched'), `Rejected ${doc.documentType}`)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 font-semibold text-red-600"
+                            >
+                              <XCircle className="h-3 w-3" /> Reject
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

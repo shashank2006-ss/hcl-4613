@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { API_BASE_URL, apiRequest, getStoredAuth } from './client';
 
 export const vendorApi = {
   // Onboarding & Profile
@@ -7,6 +7,27 @@ export const vendorApi = {
     apiRequest('/api/vendors/applications', { method: 'POST', body: payload }),
   uploadDocument: (payload) =>
     apiRequest('/api/vendors/me/documents', { method: 'POST', body: payload }),
+  uploadDocumentFile: (documentType, file) => {
+    const formData = new FormData();
+    formData.append('documentType', documentType);
+    formData.append('file', file);
+    return apiRequest('/api/vendors/me/documents/upload', { method: 'POST', body: formData });
+  },
+  openProtectedDocument: async (fileUrl) => {
+    if (!fileUrl) return;
+    if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const stored = getStoredAuth();
+    const res = await fetch(`${API_BASE_URL}${fileUrl}`, {
+      headers: stored?.accessToken ? { Authorization: `Bearer ${stored.accessToken}` } : {},
+    });
+    if (!res.ok) throw new Error('Unable to load KYC document');
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  },
 
   // Vendor Products
   getMyProducts: (page = 0, size = 20) =>

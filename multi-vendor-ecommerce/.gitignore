@@ -19,3 +19,7 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Runtime uploads
+uploads/
+services/*/uploads/
