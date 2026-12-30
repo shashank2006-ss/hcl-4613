@@ -27,31 +27,81 @@ public class SmsService {
     private final String accountSid;
     private final String authToken;
     private final String fromNumber;
+    private final String verifyServiceSid;
     private final HttpClient httpClient;
 
     public SmsService(
             @Value("${app.sms.twilio.account-sid:}") String accountSid,
             @Value("${app.sms.twilio.auth-token:}") String authToken,
-            @Value("${app.sms.twilio.from-number:}") String fromNumber) {
+            @Value("${app.sms.twilio.from-number:}") String fromNumber,
+            @Value("${app.sms.twilio.verify-service-sid:}") String verifyServiceSid) {
         this.accountSid = accountSid;
         this.authToken = authToken;
         this.fromNumber = fromNumber;
+        this.verifyServiceSid = verifyServiceSid;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
     }
 
+    public boolean isVerifyConfigured() {
+        return hasAccountAuth() && verifyServiceSid != null && !verifyServiceSid.isBlank();
+    }
+
     public boolean isSmsConfigured() {
-        return accountSid != null && !accountSid.isBlank()
-                && authToken != null && !authToken.isBlank()
-                && fromNumber != null && !fromNumber.isBlank();
+        return isVerifyConfigured() || (hasAccountAuth() && fromNumber != null && !fromNumber.isBlank());
+    }
+
+    public void sendVerifyOtp(String phoneNumber) {
+        if (!isVerifyConfigured()) {
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Twilio Verify is not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID in .env."
+            );
+        }
+        String form = "To=" + encode(phoneNumber) + "&Channel=sms";
+        HttpResponse<String> response = postTwilio(
+                "https://verify.twilio.com/v2/Services/" + verifyServiceSid.trim() + "/Verifications",
+                form
+        );
+        if (response.statusCode() >= 400) {
+            String providerDetail = extractTwilioMessage(response.body());
+            log.error("Twilio Verify send failed ({}) for {}: {}", response.statusCode(), phoneNumber, providerDetail);
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "SMS OTP delivery failed (" + response.statusCode() + "): " + providerDetail);
+        }
+        log.info("Twilio Verify SMS OTP dispatched to {}", phoneNumber);
+    }
+
+    public boolean checkVerifyOtp(String phoneNumber, String code) {
+        if (!isVerifyConfigured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Twilio Verify is not configured.");
+        }
+        String form = "To=" + encode(phoneNumber) + "&Code=" + encode(code);
+        HttpResponse<String> response = postTwilio(
+                "https://verify.twilio.com/v2/Services/" + verifyServiceSid.trim() + "/VerificationCheck",
+                form
+        );
+        if (response.statusCode() == 404) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "OTP expired or not found; please request a new code");
+        }
+        if (response.statusCode() >= 400) {
+            String providerDetail = extractTwilioMessage(response.body());
+            log.error("Twilio Verify check failed ({}) for {}: {}", response.statusCode(), phoneNumber, providerDetail);
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "OTP verification failed: " + providerDetail);
+        }
+        try {
+            JsonNode node = MAPPER.readTree(response.body());
+            return "approved".equalsIgnoreCase(node.path("status").asText());
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Unexpected response from SMS verification provider");
+        }
     }
 
     public void sendOtpSms(String phoneNumber, String otp, long ttlMinutes) {
-        if (!isSmsConfigured()) {
+        if (!hasAccountAuth() || fromNumber == null || fromNumber.isBlank()) {
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Real SMS delivery is not configured yet. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER in .env."
+                    "Real SMS delivery is not configured yet. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID (or TWILIO_FROM_NUMBER) in .env."
             );
         }
 
@@ -60,31 +110,39 @@ public class SmsService {
                 + "&From=" + encode(fromNumber.trim())
                 + "&Body=" + encode(text);
 
+        HttpResponse<String> response = postTwilio(
+                "https://api.twilio.com/2010-04-01/Accounts/" + accountSid.trim() + "/Messages.json",
+                form
+        );
+        if (response.statusCode() >= 400) {
+            String providerDetail = extractTwilioMessage(response.body());
+            log.error("Twilio SMS failed with status {} for {}: {}", response.statusCode(), phoneNumber, providerDetail);
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "SMS delivery failed (" + response.statusCode() + "): " + providerDetail
+            );
+        }
+        log.info("SMS OTP dispatched via Twilio to {}", phoneNumber);
+    }
+
+    private boolean hasAccountAuth() {
+        return accountSid != null && !accountSid.isBlank()
+                && authToken != null && !authToken.isBlank();
+    }
+
+    private HttpResponse<String> postTwilio(String url, String formBody) {
         String basicAuth = Base64.getEncoder()
                 .encodeToString((accountSid.trim() + ":" + authToken.trim()).getBytes(StandardCharsets.UTF_8));
-
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.twilio.com/2010-04-01/Accounts/" + accountSid.trim() + "/Messages.json"))
+                    .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(10))
                     .header("Authorization", "Basic " + basicAuth)
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(form))
+                    .POST(HttpRequest.BodyPublishers.ofString(formBody))
                     .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() >= 400) {
-                String providerDetail = extractTwilioMessage(response.body());
-                log.error("Twilio SMS failed with status {} for {}: {}", response.statusCode(), phoneNumber, providerDetail);
-                throw new ApiException(
-                        HttpStatus.BAD_GATEWAY,
-                        "SMS delivery failed (" + response.statusCode() + "): " + providerDetail
-                );
-            }
-            log.info("SMS OTP dispatched via Twilio to {}", phoneNumber);
-        } catch (ApiException ex) {
-            throw ex;
+            return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (Exception ex) {
-            log.error("SMS delivery error for {}: {}", phoneNumber, ex.getMessage());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Unable to reach SMS provider: " + ex.getMessage());
         }
     }

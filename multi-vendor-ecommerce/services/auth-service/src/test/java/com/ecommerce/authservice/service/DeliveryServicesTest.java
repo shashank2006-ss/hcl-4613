@@ -15,8 +15,9 @@ class DeliveryServicesTest {
 
     @Test
     void smsServiceRequiresRealTwilioCredentials() {
-        SmsService smsService = new SmsService("", "", "");
+        SmsService smsService = new SmsService("", "", "", "");
         assertFalse(smsService.isSmsConfigured());
+        assertFalse(smsService.isVerifyConfigured());
         ApiException ex = assertThrows(
                 ApiException.class,
                 () -> smsService.sendOtpSms("+919876543210", "123456", 5)

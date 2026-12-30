@@ -80,17 +80,23 @@ public class OtpService {
     public IssuedPhoneChallenge issuePhoneChallenge(String normalizedPhone) {
         phoneOtpRepository.invalidateActiveChallenges(normalizedPhone, Instant.now());
 
-        String rawOtp = CryptoUtils.generateNumericOtp(6);
         String rawChallenge = CryptoUtils.generateOpaqueToken();
-
         PhoneOtpChallenge entity = new PhoneOtpChallenge();
         entity.setPhoneNumber(normalizedPhone);
-        entity.setOtpHash(CryptoUtils.sha256Hex(rawOtp));
         entity.setChallengeTokenHash(CryptoUtils.sha256Hex(rawChallenge));
         entity.setExpiresAt(Instant.now().plus(otpTtlSeconds, ChronoUnit.SECONDS));
-        phoneOtpRepository.save(entity);
 
-        smsService.sendOtpSms(normalizedPhone, rawOtp, Math.max(1, otpTtlSeconds / 60));
+        if (smsService.isVerifyConfigured()) {
+            entity.setOtpHash("TWILIO_VERIFY");
+            phoneOtpRepository.save(entity);
+            smsService.sendVerifyOtp(normalizedPhone);
+        } else {
+            String rawOtp = CryptoUtils.generateNumericOtp(6);
+            entity.setOtpHash(CryptoUtils.sha256Hex(rawOtp));
+            phoneOtpRepository.save(entity);
+            smsService.sendOtpSms(normalizedPhone, rawOtp, Math.max(1, otpTtlSeconds / 60));
+        }
+
         return new IssuedPhoneChallenge(rawChallenge, normalizedPhone, null);
     }
 
@@ -111,6 +117,26 @@ public class OtpService {
         PhoneOtpChallenge challenge = phoneOtpRepository
                 .findByChallengeTokenHash(CryptoUtils.sha256Hex(rawChallengeToken))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired phone OTP session"));
+
+        if ("TWILIO_VERIFY".equals(challenge.getOtpHash())) {
+            if (challenge.isConsumed()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "OTP has already been used");
+            }
+            if (challenge.isExpired()) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "OTP has expired; please request a new code");
+            }
+            if (challenge.getAttempts() >= MAX_ATTEMPTS) {
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many wrong OTP attempts; request a new code");
+            }
+            if (!smsService.checkVerifyOtp(challenge.getPhoneNumber(), rawOtp.trim())) {
+                challenge.setAttempts(challenge.getAttempts() + 1);
+                phoneOtpRepository.save(challenge);
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect OTP code");
+            }
+            challenge.setConsumedAt(Instant.now());
+            phoneOtpRepository.save(challenge);
+            return challenge.getPhoneNumber();
+        }
 
         verifyOtpCodeOrThrow(
                 challenge.isConsumed(),
