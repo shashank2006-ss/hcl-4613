@@ -141,6 +141,12 @@ public class ProductService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ProductResponse> listAllProducts(
+            org.springframework.data.domain.Pageable pageable) {
+        return productRepository.findAll(pageable).map(this::toResponse);
+    }
+
     @Transactional
     public ProductResponse moderateProduct(Long productId, ProductStatus status) {
         Product product = productRepository.findById(productId)

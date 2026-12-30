@@ -98,16 +98,14 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    try {
-      if (auth?.refreshToken) {
-        await authApi.logout(auth.refreshToken);
-      }
-    } catch {
-      // Ignore logout API errors and clear local session anyway
-    } finally {
-      setStoredAuth(null);
-      setAuth(null);
-      window.dispatchEvent(new Event('cart:updated'));
+    const refreshToken = auth?.refreshToken;
+    setStoredAuth(null);
+    setAuth(null);
+    window.dispatchEvent(new Event('cart:updated'));
+    if (refreshToken) {
+      authApi.logout(refreshToken).catch(() => {
+        // Ignore logout API errors since local session is already cleared
+      });
     }
   };
 

@@ -21,6 +21,8 @@ export const adminApi = {
     }),
 
   // Categories & Products
+  listProducts: (page = 0, size = 50) =>
+    apiRequest(`/api/admin/products?page=${page}&size=${size}`),
   createCategory: (payload) =>
     apiRequest('/api/categories', { method: 'POST', body: payload }),
   deleteCategory: (id) =>

@@ -18,6 +18,18 @@ public class AdminProductController {
         this.productService = productService;
     }
 
+    @org.springframework.web.bind.annotation.GetMapping
+    public ResponseEntity<org.springframework.data.domain.Page<ProductResponse>> listAllProducts(
+            @RequestHeader("X-User-Roles") String rolesHeader,
+            @org.springframework.data.web.PageableDefault(
+                    size = 50,
+                    sort = "createdAt",
+                    direction = org.springframework.data.domain.Sort.Direction.DESC)
+            org.springframework.data.domain.Pageable pageable) {
+        RoleGuard.requireRole(rolesHeader, "ROLE_ADMIN");
+        return ResponseEntity.ok(productService.listAllProducts(pageable));
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<ProductResponse> moderateProduct(
             @RequestHeader("X-User-Roles") String rolesHeader,

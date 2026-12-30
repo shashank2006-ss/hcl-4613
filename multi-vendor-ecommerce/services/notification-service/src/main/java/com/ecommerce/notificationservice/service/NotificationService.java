@@ -30,18 +30,35 @@ public class NotificationService {
     private final AuthClient authClient;
     private final ExternalDispatchService externalDispatchService;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public NotificationService(
             NotificationRepository notificationRepository,
             NotificationLogRepository notificationLogRepository,
             AuthClient authClient,
             ExternalDispatchService externalDispatchService) {
+        this(
+                notificationRepository,
+                notificationLogRepository,
+                authClient,
+                externalDispatchService,
+                java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor());
+    }
+
+    NotificationService(
+            NotificationRepository notificationRepository,
+            NotificationLogRepository notificationLogRepository,
+            AuthClient authClient,
+            ExternalDispatchService externalDispatchService,
+            java.util.concurrent.Executor dispatchExecutor) {
         this.notificationRepository = notificationRepository;
         this.notificationLogRepository = notificationLogRepository;
         this.authClient = authClient;
         this.externalDispatchService = externalDispatchService;
+        this.dispatchExecutor = dispatchExecutor;
     }
 
-    @Transactional
+    private final java.util.concurrent.Executor dispatchExecutor;
+
     public NotificationResponse sendNotification(SendNotificationRequest request) {
         Notification notification = new Notification();
         notification.setUserId(request.userId());
@@ -52,26 +69,39 @@ public class NotificationService {
         Notification saved = notificationRepository.save(notification);
         recordDeliveryLog(saved, NotificationChannel.IN_APP, DeliveryStatus.SENT);
 
-        AuthClient.UserContact contact = fetchContactSafely(saved.getUserId());
-        if (request.sendEmail()) {
-            DeliveryStatus emailStatus = (contact != null && contact.email() != null)
-                    ? externalDispatchService.sendEmail(contact.email(), saved.getSubject(), saved.getMessage())
-                    : DeliveryStatus.SKIPPED;
-            recordDeliveryLog(saved, NotificationChannel.EMAIL, emailStatus);
-        }
-
-        if (contact != null && contact.phoneNumber() != null) {
-            DeliveryStatus smsStatus = externalDispatchService.sendSms(
-                    contact.phoneNumber(),
-                    saved.getSubject(),
-                    saved.getMessage()
-            );
-            if (smsStatus != DeliveryStatus.SKIPPED) {
-                recordDeliveryLog(saved, NotificationChannel.SMS, smsStatus);
-            }
-        }
+        // Dispatch SMTP/Twilio asynchronously after saving the in-app notification so payment/order callbacks stay fast.
+        boolean sendEmail = request.sendEmail();
+        java.util.concurrent.CompletableFuture.runAsync(
+                () -> dispatchExternalChannels(saved, sendEmail),
+                dispatchExecutor);
 
         return NotificationResponse.from(saved);
+    }
+
+    private void dispatchExternalChannels(Notification saved, boolean sendEmail) {
+        try {
+            AuthClient.UserContact contact = fetchContactSafely(saved.getUserId());
+            if (sendEmail) {
+                DeliveryStatus emailStatus = (contact != null && contact.email() != null)
+                        ? externalDispatchService.sendEmail(contact.email(), saved.getSubject(), saved.getMessage())
+                        : DeliveryStatus.SKIPPED;
+                recordDeliveryLog(saved, NotificationChannel.EMAIL, emailStatus);
+            }
+
+            if (contact != null && contact.phoneNumber() != null) {
+                DeliveryStatus smsStatus = externalDispatchService.sendSms(
+                        contact.phoneNumber(),
+                        saved.getSubject(),
+                        saved.getMessage()
+                );
+                if (smsStatus != DeliveryStatus.SKIPPED) {
+                    recordDeliveryLog(saved, NotificationChannel.SMS, smsStatus);
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Async external notification dispatch failed for notificationId={}: {}",
+                    saved.getId(), ex.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)

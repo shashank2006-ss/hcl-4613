@@ -34,7 +34,12 @@ class NotificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new NotificationService(notificationRepository, logRepository, authClient, dispatchService);
+        service = new NotificationService(
+                notificationRepository,
+                logRepository,
+                authClient,
+                dispatchService,
+                Runnable::run);
     }
 
     @Test
